@@ -57,7 +57,7 @@ fun CropDialog(picture: Bitmap, aspect: Float, start: CropBox, onDone: (CropBox?
 fun CropEditor(picture: Bitmap, aspect: Float, start: CropBox, onDone: (CropBox?) -> Unit) {
     var box by remember(picture, aspect) { mutableStateOf(start.clamped(picture.width, picture.height, aspect)) }
     Column(Modifier.fillMaxSize().background(Color(0xFF111215)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Drag the frame to choose the part to use. Pinch to zoom in or out.", color = Color.White,
+        Text("枠をドラッグして使う範囲を選び、ピンチで拡大・縮小できます。", color = Color.White,
             style = MaterialTheme.typography.bodyMedium)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val density = LocalDensity.current
@@ -93,9 +93,9 @@ fun CropEditor(picture: Bitmap, aspect: Float, start: CropBox, onDone: (CropBox?
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            Pill("Centre", modifier = Modifier.testTag("crop-centre")) { box = CropBox().clamped(picture.width, picture.height, aspect) }
-            Pill("Cancel", modifier = Modifier.testTag("crop-cancel")) { onDone(null) }
-            Pill("Done", selected = true, modifier = Modifier.testTag("crop-done")) { onDone(box) }
+            Pill("中央", modifier = Modifier.testTag("crop-centre")) { box = CropBox().clamped(picture.width, picture.height, aspect) }
+            Pill("キャンセル", modifier = Modifier.testTag("crop-cancel")) { onDone(null) }
+            Pill("完了", selected = true, modifier = Modifier.testTag("crop-done")) { onDone(box) }
         }
     }
 }
@@ -105,6 +105,6 @@ fun CropEditor(picture: Bitmap, aspect: Float, start: CropBox, onDone: (CropBox?
 fun FramedThumb(picture: Bitmap, aspect: Float, box: CropBox, enabled: Boolean, tag: String, onClick: () -> Unit) {
     val part = remember(picture, aspect, box) { cropTo(picture, aspect, box) }
     val w = (64 * aspect.coerceIn(0.5f, 2f)).dp
-    Image(part.asImageBitmap(), "Picture: tap to choose the part to use", contentScale = ContentScale.Crop,
+    Image(part.asImageBitmap(), "画像: タップして使う範囲を選択", contentScale = ContentScale.Crop,
         modifier = Modifier.size(w, 64.dp).clip(RoundedCornerShape(10.dp)).testTag(tag).clickable(enabled = enabled, onClick = onClick))
 }

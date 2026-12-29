@@ -222,25 +222,25 @@ fun GifPlayer(uri: Uri, modifier: Modifier = Modifier) {
 /** Anima's LoRAs drawn with at once. */
 const val MAX_LORAS = 4
 val SIZE_TIERS = listOf("512" to "", "768" to "")
-const val KLEIN_TIME = "4 steps"
-const val KLEIN_GPU_TIME = "8 steps on the graphics chip"
-const val KLEIN_GEN5_TIME = "8 steps"   // 8 Elite Gen 5 AI-chip build, 768x768
-const val QWEN_TIME = "8 steps"
-const val NOCTQ_TIME = "4 steps"
+const val KLEIN_TIME = "4ステップ"
+const val KLEIN_GPU_TIME = "グラフィックスチップで8ステップ"
+const val KLEIN_GEN5_TIME = "8ステップ"   // 8 Elite Gen 5 AI-chip build, 768x768
+const val QWEN_TIME = "8ステップ"
+const val NOCTQ_TIME = "4ステップ"
 /** Folder (inside Qwen's) holding Noct Q V4's drawing files, copied over the cable: no download for it. */
 const val NOCTQ_DIR = "noctq"
-const val FIBO_TIME = "edits only · 4 steps"
-const val MOSS_TIME = "8 steps"
-const val MOSS_BASE_TIME = "30 steps, slow"
-const val IDEOGRAM_TIME = "12 steps, slow"
+const val FIBO_TIME = "編集専用 · 4ステップ"
+const val MOSS_TIME = "8ステップ"
+const val MOSS_BASE_TIME = "30ステップ・低速"
+const val IDEOGRAM_TIME = "12ステップ・低速"
 /** The models that draw one 768x768 size only, with no size or memory choices. */
 val BIG_MODELS = setOf("qwen", "fibo", "moss", "moss-base", "ideogram", "wan", "krea")
-const val WAN_TIME = "17 frames, a looping video"
-const val WAN_LONG_TIME = "49 frames, a 3-second video"
-const val WAN_GPU_TIME = "49 frames, a 3-second video, on the graphics chip"
-const val MOSS_GPU_TIME = "8 steps on the graphics chip"
-const val KREA_TIME = "8 steps"
-const val FIBO_GPU_TIME = "edits only · 4 steps on the graphics chip"
+const val WAN_TIME = "17フレーム・ループ動画"
+const val WAN_LONG_TIME = "49フレーム・3秒動画"
+const val WAN_GPU_TIME = "グラフィックスチップで49フレーム・3秒動画"
+const val MOSS_GPU_TIME = "グラフィックスチップで8ステップ"
+const val KREA_TIME = "8ステップ"
+const val FIBO_GPU_TIME = "編集専用 · グラフィックスチップで4ステップ"
 
 /**
  * The clip length the phone's Wan files make: on the graphics chip always 49 frames; on the AI chip frames.txt says 49
@@ -249,7 +249,7 @@ const val FIBO_GPU_TIME = "edits only · 4 steps on the graphics chip"
 fun wanTime(ctx: android.content.Context) =
     if (GpuEngine.useForWan(ctx)) WAN_GPU_TIME
     else if (java.io.File(ModelStore.WAN.modelDir(ctx), "frames.txt").takeIf { it.isFile }?.readText()?.trim() == "49") WAN_LONG_TIME else WAN_TIME
-val SHAPES = listOf("Square", "Tall 9:16", "Wide 16:9")
+val SHAPES = listOf("正方形", "縦長 9:16", "横長 16:9")
 private val SIZES = listOf(
     listOf(512 to 512, 384 to 672, 672 to 384),
     listOf(768 to 768, 576 to 1024, 1024 to 576),
@@ -490,12 +490,12 @@ class MainActivity : ComponentActivity() {
                                         drawContent(); drawRect(paper.glow, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height))
                                     } else Modifier))
                         val here = downloadFor == null && open == null && !showQueue && !showLoras
-                        item("Create", AppIcons.Create, here && tab == 0) { go(0) }
-                        item("Chat", AppIcons.Chat, here && tab == 1) { go(1) }
-                        item("Gallery", AppIcons.Gallery, here && tab == 2) { go(2) }
-                        item("LoRAs", AppIcons.Loras, showLoras && open == null) { go(0); showLoras = true }
-                        item("Queue", AppIcons.Queue, showQueue, badge = waiting) { go(0); showQueue = true }
-                        item("Settings", AppIcons.Settings, here && tab == 3) { go(3) }
+                        item("生成", AppIcons.Create, here && tab == 0) { go(0) }
+                        item("チャット", AppIcons.Chat, here && tab == 1) { go(1) }
+                        item("ギャラリー", AppIcons.Gallery, here && tab == 2) { go(2) }
+                        item("LoRA", AppIcons.Loras, showLoras && open == null) { go(0); showLoras = true }
+                        item("キュー", AppIcons.Queue, showQueue, badge = waiting) { go(0); showQueue = true }
+                        item("設定", AppIcons.Settings, here && tab == 3) { go(3) }
                 }
                 val useEntry: (Gallery.Entry) -> Unit = { e ->
                     create.prompt = e.prompt; create.seed = e.seed
@@ -517,18 +517,18 @@ class MainActivity : ComponentActivity() {
                         Column {
                             AppUpdate.available?.let { u ->
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Update available" + (u.notes.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""),
+                                    Text("更新あり" + (u.notes.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""),
                                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
                                         // a long release description must not push the page off the screen
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     TextButton(onClick = { lifecycleScope.launch { AppUpdate.install(ctx) {
                                         when {
-                                            QueueService.running -> "A picture is drawing"
-                                            Chat.busy() -> "${LocalLing.name(ctx)} is answering"
+                                            QueueService.running -> "画像を生成中"
+                                            Chat.busy() -> "${LocalLing.name(ctx)} が応答中"
                                             else -> null
                                         }
                                     } } },
-                                        enabled = !AppUpdate.busy) { Text("Update") }
+                                        enabled = !AppUpdate.busy) { Text("更新") }
                                 }
                                 if (AppUpdate.status.isNotEmpty()) Text(AppUpdate.status, style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.padding(horizontal = 16.dp))
@@ -557,13 +557,13 @@ class MainActivity : ComponentActivity() {
                                 ) }
                             }
                             showQueue && open == null -> Readable { QueueScreen(onOpen = { open = it }, onBack = { showQueue = false }) }
-                            showLoras && open == null -> Readable { Column { ChatBar(openMenu, "LoRAs"); LorasScreen() } }
+                            showLoras && open == null -> Readable { Column { ChatBar(openMenu, "LoRA"); LorasScreen() } }
                             // unfolded, a picture opened from the gallery shows in a panel beside the grid (below)
                             open != null && !(isWide() && tab == 2 && !showQueue) -> Detail(open!!, onBack = { open = null; galleryRefresh++ }, onUse = useEntry)
                             tab == 0 -> Column {
                                 val qTick by Queue.store.changed.collectAsState()
                                 val waitingNow = remember(qTick) { Queue.store.waitingCount() }
-                                ChatBar(openMenu, "Create") { QueueChip(waitingNow, Modifier.padding(end = 12.dp)) { showQueue = true } }
+                                ChatBar(openMenu, "生成") { QueueChip(waitingNow, Modifier.padding(end = 12.dp)) { showQueue = true } }
                                 val st = ModelStore.byId(create.model)
                                 val inst = installedOf[st.id]
                                 Create(create, Engines::ensureAnima, Engines::ensureKlein, { Engines.ensureQwen(create.qwenDrawing) },
@@ -587,7 +587,7 @@ class MainActivity : ComponentActivity() {
                             }
                             tab == 1 -> Box(Modifier.fillMaxSize()) { ChatScreen(Chat.get(ctx), isInstalled = { installedOf[it] != null },
                                 onDownload = { downloadFor = LocalLing.store(ctx).id }, onOpen = { open = it }, onMenu = openMenu) }
-                            tab == 3 -> Readable { Column { ChatBar(openMenu, "Settings"); SettingsScreen(onSetup = { showSetup = true }) } }
+                            tab == 3 -> Readable { Column { ChatBar(openMenu, "設定"); SettingsScreen(onSetup = { showSetup = true }) } }
                             else -> if (isWide() && open != null) Row(Modifier.fillMaxSize()) {
                                 Box(Modifier.weight(1f)) { GalleryGrid(openMenu, onOpen = { open = it }, selected = open, refresh = galleryRefresh) }
                                 Box(Modifier.width(300.dp).fillMaxHeight()) {
@@ -620,12 +620,12 @@ class MainActivity : ComponentActivity() {
                                     selectedIconColor = paper.softText, unselectedIconColor = paper.muted,
                                     selectedTextColor = paper.text, unselectedTextColor = paper.muted))
                         Spacer(Modifier.height(8.dp))
-                        rail("Create", AppIcons.Create, here && tab == 0) { go(0) }
-                        rail("Chat", AppIcons.Chat, here && tab == 1) { go(1) }
-                        rail("Gallery", AppIcons.Gallery, here && tab == 2) { go(2) }
-                        rail("LoRAs", AppIcons.Loras, showLoras && open == null) { go(0); showLoras = true }
-                        rail("Queue", AppIcons.Queue, showQueue, badge = waiting) { go(0); showQueue = true }
-                        rail("Settings", AppIcons.Settings, here && tab == 3) { go(3) }
+                        rail("生成", AppIcons.Create, here && tab == 0) { go(0) }
+                        rail("チャット", AppIcons.Chat, here && tab == 1) { go(1) }
+                        rail("ギャラリー", AppIcons.Gallery, here && tab == 2) { go(2) }
+                        rail("LoRA", AppIcons.Loras, showLoras && open == null) { go(0); showLoras = true }
+                        rail("キュー", AppIcons.Queue, showQueue, badge = waiting) { go(0); showQueue = true }
+                        rail("設定", AppIcons.Settings, here && tab == 3) { go(3) }
                     }
                     VerticalDivider(color = paper.divider)
                     Box(Modifier.weight(1f)) { body() }
@@ -658,10 +658,10 @@ class MainActivity : ComponentActivity() {
 
 // Measured on the iQOO 13 (8 Elite), 8 steps, 2026-10-07.
 private val MEMORY_MODES = listOf(
-    "Fastest" to "keeps everything loaded",
-    "Normal" to "loads in turns",
-    "Low" to "swaps half the drawing model in and out",
-    "Lowest" to "one piece of the drawing model at a time",
+    "最速" to "すべてメモリに保持",
+    "標準" to "順番に読み込み",
+    "低メモリ" to "生成モデルを半分ずつ入替",
+    "最小" to "生成モデルを1つずつ処理",
 )
 
 @Composable
@@ -704,13 +704,13 @@ fun Create(
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch(Dispatchers.IO) {
             s.guide = read(uri)
-            if (s.guide == null) s.status = "Could not read that picture"
+            if (s.guide == null) s.status = "画像を読み込めませんでした"
         }
     }
     val pickEdit = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch(Dispatchers.IO) {
             s.edit = read(uri)
-            if (s.edit == null) s.status = "Could not read that picture"
+            if (s.edit == null) s.status = "画像を読み込めませんでした"
         }
     }
     if (ModelStore.PICTURE.none { it.offered }) {   // phones without the AI chip still get MOSS on the graphics chip
@@ -732,7 +732,7 @@ fun Create(
                     choices.forEach { (id, drawing, name) ->
                         val st = ModelStore.byId(id)
                         val have = st.active(ctx).installed(ctx) != null   // the version this phone uses (AI chip or graphics chip)
-                        DropdownMenuItem(text = { Text(when { !st.offered -> "$name · unavailable on this phone"; have -> name; else -> "$name · not downloaded" }) },
+                        DropdownMenuItem(text = { Text(when { !st.offered -> "${name} · この端末では非対応"; have -> name; else -> "${name} · 未ダウンロード" }) },
                             enabled = st.offered, onClick = { menu = false; onModel(id, drawing) })
                     }
                 }
@@ -743,24 +743,24 @@ fun Create(
             PaperCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Model", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); modelPicker()
+                        Text("モデル", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); modelPicker()
                     }
-                    Text("${ModelStore.byId(s.model).title} is not downloaded yet." + when {
-                        klein -> " It draws from plain sentences and can edit your pictures (about 4 GB)."
-                        qwen -> " It draws 768×768 pictures from plain sentences and can edit your pictures (about 15 GB)."
-                        fibo -> " It changes your pictures as you describe, at 768×768 (about 15 GB). It only edits."
-                        moss -> " It draws 768×768 pictures from plain sentences in 8 steps (about ${if (ModelStore.MOSS.runsOnGpu(ctx)) 11 else 16} GB). It does not edit."
-                        mossBase -> " It draws 768×768 pictures from plain sentences in 30 steps, slower and more varied than MOSS-Image, with guidance and a negative prompt. It shares MOSS-Image's prompt reader when both are installed. It does not edit."
-                        wan -> " It turns one of your pictures into a short looping video that moves as you describe."
-                        krea -> " It draws 768×768 pictures from plain sentences in 8 steps. It does not edit."
-                        ideogram -> " It draws 768×768 pictures from plain sentences, good at lettering, and edits your pictures as you describe, in 12 steps (about 10 GB)."
+                    Text("${ModelStore.byId(s.model).title} はまだダウンロードされていません。" + when {
+                        klein -> " 文章から画像を生成でき、画像の編集にも対応します（約 4 GB）。"
+                        qwen -> " 文章から 768×768 の画像を生成でき、編集にも対応します（約 15 GB）。"
+                        fibo -> " 指示通りに 768×768 で画像を編集します（約 15 GB）。編集専用です。"
+                        moss -> " 文章から8ステップで 768×768 の画像を生成します（約 ${if (ModelStore.MOSS.runsOnGpu(ctx)) 11 else 16} GB）。編集非対応。"
+                        mossBase -> " 文章から30ステップで 768×768 の画像を生成します。MOSS-Imageより遅いですが表現の幅が広く、ガイダンスとネガティブプロンプトが使えます。編集非対応。"
+                        wan -> " 選んだ画像を、指示通りの動きの短いループ動画にします。"
+                        krea -> " 文章から8ステップで 768×768 の画像を生成します。編集非対応。"
+                        ideogram -> " 文字描画が得意で、12ステップで 768×768 の画像生成と編集に対応します（約 10 GB）。"
                         else -> ""
                     })
                     val dl = ModelStore.byId(s.model).active(ctx).id
                     val task = Installer.task(dl)
-                    BigButton("Download…", enabled = !Installer.isRunning(dl), modifier = Modifier.fillMaxWidth(), onClick = onDownload)
+                    BigButton("ダウンロード…", enabled = !Installer.isRunning(dl), modifier = Modifier.fillMaxWidth(), onClick = onDownload)
                     if (task != null && task.running) {
-                        Note("Downloading: ${task.status}")
+                        Note("ダウンロード中: ${task.status}")
                         LinearProgressIndicator(progress = { task.fraction }, modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -773,7 +773,7 @@ fun Create(
         PaperCard(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (wan) "How the picture moves" else if (fibo || takesPicture(s.model, !qwenSmall && !qwenGpu) && s.edit != null) "What to change" else "Prompt",
+                    Text(if (wan) "動きの指示" else if (fibo || takesPicture(s.model, !qwenSmall && !qwenGpu) && s.edit != null) "変更内容" else "プロンプト",
                         fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     modelPicker()
                 }
@@ -786,9 +786,9 @@ fun Create(
                 Row(Modifier.fillMaxWidth().holoUnderline(), verticalAlignment = Alignment.Top) {
                     Box(Modifier.weight(1f)) {
                         if (s.prompt.isEmpty()) Text(
-                            if (wan) "Describe how the picture moves…"
-                            else if (fibo || takesPicture(s.model, !qwenSmall && !qwenGpu) && s.edit != null) "Describe what to change…"
-                            else "Describe what to draw…",
+                            if (wan) "画像の動きを入力…"
+                            else if (fibo || takesPicture(s.model, !qwenSmall && !qwenGpu) && s.edit != null) "変更内容を入力…"
+                            else "生成する内容を入力…",
                             style = promptStyle.copy(color = p.muted),
                         )
                         BasicTextField(
@@ -805,13 +805,13 @@ fun Create(
                             enabled = !s.busy,
                             modifier = Modifier.size(36.dp).testTag("prompt-clear"),
                         ) {
-                            Icon(AppIcons.Close, "Clear prompt", Modifier.size(18.dp), tint = if (s.busy) p.line else p.muted)
+                            Icon(AppIcons.Close, "プロンプトを消去", Modifier.size(18.dp), tint = if (s.busy) p.line else p.muted)
                         }
                     }
                 }
                 val gSpec = remember(s.model, installed, s.edit != null) { guidanceSpec(s.model, s.edit != null) }
                 if (gSpec != null) {
-                    Text("Negative prompt", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("ネガティブプロンプト", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     BasicTextField(s.negatives[s.model] ?: "", { s.negatives[s.model] = it },
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).holoUnderline().testTag("negative"), enabled = !s.busy,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = if (p.holo) 16.sp else 17.sp, lineHeight = if (p.holo) 23.sp else 26.sp,
@@ -820,44 +820,44 @@ fun Create(
                         // Paper's text boxes have no outline: without this an empty box is invisible
                         decorationBox = { inner ->
                             Box {
-                                if ((s.negatives[s.model] ?: "").isEmpty()) Text("What to avoid, e.g. blurry, extra text",
+                                if ((s.negatives[s.model] ?: "").isEmpty()) Text("避けたい要素（例: blurry, extra text）",
                                     color = p.muted, fontSize = if (p.holo) 16.sp else 17.sp,
                                     fontFamily = if (p.holo) FontFamily.SansSerif else PaperFont)
                                 inner()
                             }
                         })
-                    if ((s.guidances[s.model] ?: gSpec.usual) <= 1f) Note("Works when guidance is above 1 (Steps, seed and memory).")
+                    if ((s.guidances[s.model] ?: gSpec.usual) <= 1f) Note("ガイダンスが1より大きい時に有効（ステップ・シード・メモリ内）。")
                 }
-                if (qwenSmall) Note("Editing pictures needs the Standard Qwen download (Model: Change).")
-                if (qwenGpu) Note("Qwen on the graphics chip draws from text only: editing pictures needs the AI-chip version.")
-                if (fiboNeedsPicture) Note(if (wan) "Choose the picture to bring to life below." else "Fibo only edits: choose a picture to edit below.")
+                if (qwenSmall) Note("画像編集には標準版のQwenダウンロードが必要です（モデル: 変更）。")
+                if (qwenGpu) Note("グラフィックスチップ版Qwenはテキスト生成のみです。編集にはAIチップ版が必要です。")
+                if (fiboNeedsPicture) Note(if (wan) "下で動画にする画像を選んでください。" else "Fiboは編集専用です。下で編集する画像を選んでください。")
                 if (s.model !in TEXT_ONLY && !qwenSmall && !qwenGpu) {   // Anima, MOSS and Krea only draw new pictures
-                    Note(if (wan) "Picture to animate: it becomes the first frame" else if (fibo) "Picture to edit: Fibo changes it as you describe"
-                        else "Picture to edit (optional): ${if (klein) "Klein" else "Qwen"} changes it as you describe")
+                    Note(if (wan) "動画にする画像（最初のフレームになります）" else if (fibo) "編集する画像（Fiboが指示通りに変更）"
+                        else "編集する画像（任意）: ${if (klein) "Klein" else "Qwen"} が指示通りに変更")
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         s.edit?.let { FramedThumb(it, cropAspect, s.editCrop, enabled = !s.busy, tag = "edit-thumb") { cropping = "edit" } }
-                        DashedButton(if (s.edit == null) "Choose picture" else "Change", AppIcons.Gallery, enabled = !s.busy) {
+                        DashedButton(if (s.edit == null) "画像を選択" else "変更", AppIcons.Gallery, enabled = !s.busy) {
                             pickEdit.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                        if (s.edit != null) TextButton(onClick = { s.edit = null }, enabled = !s.busy) { Text("Remove", maxLines = 1) }
+                        if (s.edit != null) TextButton(onClick = { s.edit = null }, enabled = !s.busy) { Text("削除", maxLines = 1) }
                     }
-                    if (s.edit != null) Note((if (big) "A square part is used: tap the picture to choose which." else "A part in the shape below is used: tap the picture to choose which.") +
-                        if (wan) " Describe the movement, e.g. \"she waves and laughs\"." else " Describe the change, e.g. \"make her hair red\".")
+                    if (s.edit != null) Note((if (big) "正方形の範囲を使います。タップして範囲を選択できます。" else "下の比率の範囲を使います。タップして範囲を選択できます。") +
+                        if (wan) " 動きを入力（例: \"she waves and laughs\"）。" else " 変更内容を入力（例: \"make her hair red\"）。")
                 }
                 if (anima) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         s.guide?.let { FramedThumb(it, cropAspect, s.guideCrop, enabled = !s.busy, tag = "guide-thumb") { cropping = "guide" } }
-                        DashedButton(if (s.guide == null) "Guide picture" else "Change", AppIcons.Gallery, enabled = !s.busy) {
+                        DashedButton(if (s.guide == null) "ガイド画像" else "変更", AppIcons.Gallery, enabled = !s.busy) {
                             pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                        if (s.guide != null) TextButton(onClick = { s.guide = null }, enabled = !s.busy) { Text("Remove", maxLines = 1) }
+                        if (s.guide != null) TextButton(onClick = { s.guide = null }, enabled = !s.busy) { Text("削除", maxLines = 1) }
                     }
-                    if (s.guide == null) Note("Optional: the layout and pose follow it, the prompt decides the rest.")
+                    if (s.guide == null) Note("任意: 構図やポーズを合わせ、それ以外はプロンプトで決めます。")
                     else {
-                        Note("Tap the picture to choose the part to use.")
-                        Note("How closely to follow it: %.1f".format(s.guideStrength))
+                        Note("タップして使う範囲を選択できます。")
+                        Note("一致度: %.1f".format(s.guideStrength))
                         PaperSlider(s.guideStrength, { s.guideStrength = (it * 10).toInt() / 10f }, valueRange = 0.2f..1.5f, enabled = !s.busy)
-                        Note("For how much of the drawing: %d%%".format((s.guideEnd * 100).toInt()))
+                        Note("適用範囲: %d%%".format((s.guideEnd * 100).toInt()))
                         PaperSlider(s.guideEnd, { s.guideEnd = (it * 20).toInt() / 20f }, valueRange = 0.2f..1f, enabled = !s.busy)
-                        Note("Less of the drawing keeps the pose but lets the prompt change clothes and details.")
+                        Note("割合を下げるとポーズを保ちつつ服装や細部をプロンプトで変えやすくなります。")
                     }
                 }
                 // LoRAs (up to 4 per model, each model its own set), picked from the ones filed under this model on
@@ -874,7 +874,7 @@ fun Create(
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Note("×%.2f".format(u.strength))
                             IconButton(onClick = { set.removeAt(i) }, enabled = !s.busy) {
-                                Icon(AppIcons.Close, "Remove ${Loras.title(ctx, u.name)}", tint = p.muted)
+                                Icon(AppIcons.Close, "${Loras.title(ctx, u.name)} を削除", tint = p.muted)
                             }
                         }
                         PaperSlider(u.strength, { v -> set[i] = set[i].copy(strength = Math.round(v * 20) / 20f) }, valueRange = 0f..2f,
@@ -883,7 +883,7 @@ fun Create(
                     var loraMenu by remember { mutableStateOf(false) }
                     var loraList by remember { mutableStateOf<List<Loras.LoraInfo>>(emptyList()) }
                     if (set.size < MAX_LORAS) Box(Modifier.testTag("lora-button")) {
-                        DashedButton(if (set.isEmpty()) "LoRA" else "Add LoRA", AppIcons.Add, enabled = !s.busy && canDraw) {
+                        DashedButton(if (set.isEmpty()) "LoRA" else "LoRAを追加", AppIcons.Add, enabled = !s.busy && canDraw) {
                             scope.launch {
                                 loraList = withContext(Dispatchers.IO) { Loras.forModel(ctx, spec.id) }
                                 loraMenu = true
@@ -894,15 +894,15 @@ fun Create(
                             free.forEach { i ->
                                 DropdownMenuItem(text = { Text(i.title) }, onClick = { loraMenu = false; set.add(LoraUse(i.file, 1f)) })
                             }
-                            DropdownMenuItem(text = { Text("Manage LoRAs…") }, modifier = Modifier.testTag("lora-manage"),
+                            DropdownMenuItem(text = { Text("LoRAを管理…") }, modifier = Modifier.testTag("lora-manage"),
                                 onClick = { loraMenu = false; onLoras() })
                         }
                     }
                     when {
-                        !loraGpu -> Note(if (s.model == "anima") "LoRAs on the AI chip need the newest Anima download. Update Anima on the models page, or switch it to the graphics chip."
-                            else "LoRAs need ${spec.title} on the graphics chip. You can switch it on the models page.")
-                        !spec.ready -> Note("LoRAs for ${spec.title} are coming: they can be added on the LoRAs page but not drawn with yet.")
-                        set.isEmpty() -> Note("Optional: style or character add-ons made for ${spec.title}, up to $MAX_LORAS at once. Add the files on the LoRAs page.")
+                        !loraGpu -> Note(if (s.model == "anima") "AIチップ版LoRAには最新のAnimaが必要です。モデル管理で更新するかグラフィックスチップに切り替えてください。"
+                            else "LoRAを使うには ${spec.title} をグラフィックスチップに切り替えてください（モデル管理）。")
+                        !spec.ready -> Note("${spec.title} 用LoRAは今後対応予定です。追加はできますが生成にはまだ使えません。")
+                        set.isEmpty() -> Note("任意: ${spec.title} 用の画風・キャラLoRAを最大 ${MAX_LORAS} 個まで同時適用できます。追加はLoRAページから。")
                     }
                 }
             }
@@ -930,60 +930,60 @@ fun Create(
             (gSpecNow != null && s.guidances.containsKey(s.model))
         PaperCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp)) {
             if (!big) Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Shape", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text("比率", fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 PillChoices(SHAPES, shapeUsed, enabled = !s.busy, enabledAt = { !squareOnly || it == 0 }) { s.shape = it; onSize() }
-                if (squareOnly) Note("Tall and wide are not built for this phone's AI chip yet. The graphics chip draws them.")
+                if (squareOnly) Note("縦長と横長はこの端末のAIチップ版に未対応のため、グラフィックスチップで生成します。")
             }
             if (!big) HorizontalDivider(color = p.divider)
             Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (anima) {
-                    Text("Size", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text("サイズ", fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     PillChoices(SIZE_TIERS.map { it.first }, s.tier, enabled = !s.busy) { s.tier = it; onSize() }
                 }
                 // the step count as set below, not the model's usual one
-                Note(listOf("$pw×$ph", time.replace(Regex("\\d+ steps"), "$stepsNow steps")).filter { it.isNotEmpty() }.joinToString(" · "))
+                Note(listOf("$pw×$ph", time.replace(Regex("\\d+ステップ"), "${stepsNow}ステップ")).filter { it.isNotEmpty() }.joinToString(" · "))
             }
             HorizontalDivider(color = p.divider)
             PaperRow(Modifier.clickable { s.advanced = !s.advanced }, divider = s.advanced) {
                 // the title keeps its width; the summary takes what is left and is cut short with "…" (unweighted, a long
                 // summary pushed the title down to one word a line)
-                Text("Steps, seed and memory", fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                Text("$stepsNow steps" + (if (s.sampler.isNotEmpty()) " · ${s.sampler}" else "") + (if (s.scheduler.isNotEmpty()) " · ${s.scheduler}" else ""),
+                Text("ステップ・シード・メモリ", fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text("${stepsNow} ステップ" + (if (s.sampler.isNotEmpty()) " · ${s.sampler}" else "") + (if (s.scheduler.isNotEmpty()) " · ${s.scheduler}" else ""),
                     Modifier.weight(1f).padding(start = 12.dp), fontSize = 13.sp, color = p.muted, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
                 // says whether it is open, for screen readers and the release check
-                Icon(AppIcons.Chevron, if (s.advanced) "Hide steps settings" else "Show steps settings",
+                Icon(AppIcons.Chevron, if (s.advanced) "ステップ設定を隠す" else "ステップ設定を表示",
                     Modifier.rotate(if (s.advanced) 90f else 0f), tint = p.muted)
             }
             if (s.advanced) Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         s.seed.toString(), { v -> v.toLongOrNull()?.let { s.seed = it; s.seedLocked = true } }, Modifier.width(170.dp),
-                        label = { Text("Seed") }, singleLine = true, enabled = !s.busy,
+                        label = { Text("シード") }, singleLine = true, enabled = !s.busy,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
-                    Pill("New seed", enabled = !s.busy) { s.seed = Random.nextLong(0, 1_000_000_000); s.seedLocked = false }
+                    Pill("新しいシード", enabled = !s.busy) { s.seed = Random.nextLong(0, 1_000_000_000); s.seedLocked = false }
                 }
-                Text("Steps: $stepsNow", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text("ステップ数: ${stepsNow}", fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 PaperSlider(stepsNow.toFloat(), { v ->
                     val n = (v + 0.5f).toInt().coerceIn(1, Sampling.MAX_STEPS)
                     if (anima) s.steps = n else if (n == usual.steps) s.otherSteps.remove(s.model) else s.otherSteps[s.model] = n
                 }, valueRange = 1f..Sampling.MAX_STEPS.toFloat(), steps = Sampling.MAX_STEPS - 2, enabled = !s.busy && !fixedSteps,
                     modifier = Modifier.testTag("steps-slider"))
-                Note(if (fixedSteps) "This Krea download only has its own 8 steps. Update Krea on the models page to change steps or the schedule."
-                    else if (anima) "Fewer is faster; 8 is the full quality."
-                    else "${ModelStore.byId(s.model).title} is made for ${usual.steps} steps. Other counts change the time and can look worse.")
+                Note(if (fixedSteps) "このKreaは8ステップ固定です。変更するにはモデル管理でKreaを更新してください。"
+                    else if (anima) "少ないほど高速、8が最高品質です。"
+                    else "${ModelStore.byId(s.model).title} の推奨は ${usual.steps} ステップです。変更すると時間や品質に影響します。")
                 gSpecNow?.let { gs ->
                     val gNow = s.guidances[s.model] ?: gs.usual
-                    Text("Guidance: %.1f".format(gNow), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text("ガイダンス: %.1f".format(gNow), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     PaperSlider(gNow, { v ->
                         val r = (Math.round(v * 10) / 10f).coerceIn(gs.min, gs.max)
                         if (r == gs.usual) s.guidances.remove(s.model) else s.guidances[s.model] = r
                     }, valueRange = gs.min..gs.max, steps = Math.round((gs.max - gs.min) * 10) - 1, enabled = !s.busy,
                         modifier = Modifier.testTag("guidance"))
-                    Note(if (gNow <= 1f) "1 is off: one pass per step, and the negative prompt is not used."
-                        else "Follows the prompt and avoids the negative prompt more strongly. Each step runs twice, so it takes about twice as long." +
-                            if (s.model == "moss" && gNow > 1.5f) " This fast version can look harsh above 1.5." else "")
+                    Note(if (gNow <= 1f) "1はオフです。1ステップ1回処理になり、ネガティブプロンプトは無効です。"
+                        else "プロンプトとネガティブプロンプトの効きが強くなります。各ステップ2回処理するため時間は約2倍かかります。" +
+                            if (s.model == "moss" && gNow > 1.5f) " この高速版は1.5を超えると絵が荒れることがあります。" else "")
                 }
                 @Composable fun Menu(title: String, current: String, options: List<String>, tag: String, enabled: Boolean, pick: (String) -> Unit) {
                     var open by remember { mutableStateOf(false) }
@@ -998,38 +998,38 @@ fun Create(
                         }
                     }
                 }
-                val usualSampler = "${usual.sampler} (usual)"
-                Menu("Sampler", if (s.sampler.isEmpty()) usualSampler else s.sampler,
+                val usualSampler = "${usual.sampler}（標準）"
+                Menu("サンプラー", if (s.sampler.isEmpty()) usualSampler else s.sampler,
                     listOf(usualSampler) + Sampling.SAMPLERS.filter { it != usual.sampler }, "sampler-menu", !s.busy) {
                     s.sampler = if (it == usualSampler) "" else it }
-                Menu("Schedule", if (s.scheduler.isEmpty()) "usual" else s.scheduler, listOf("usual") + Sampling.SCHEDULERS,
+                Menu("スケジュール", if (s.scheduler.isEmpty()) "usual" else s.scheduler, listOf("usual") + Sampling.SCHEDULERS,
                     "scheduler-menu", !s.busy && !fixedSteps) { s.scheduler = if (it == "usual") "" else it }
-                if (s.sampler == "heun") Note("Heun runs the model twice per step, so it takes about twice as long.")
+                if (s.sampler == "heun") Note("Heunは1ステップに2回処理するため、約2倍時間がかかります。")
                 // the note takes what the button leaves (unweighted, it took the whole row and hid the button)
                 if (changed) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { Note("Not the model's usual settings: pictures can come out worse.") }
+                    Box(Modifier.weight(1f)) { Note("推奨設定ではないため、画質が落ちる場合があります。") }
                     TextButton(onClick = { if (anima) s.steps = usual.steps else s.otherSteps.remove(s.model); s.sampler = ""; s.scheduler = ""
                         s.guidances.remove(s.model) },
-                        enabled = !s.busy) { Text("Usual") }
+                        enabled = !s.busy) { Text("標準") }
                 }
                 if (!big) {
-                    Text("Memory use", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text("メモリ使用量", fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     PillChoices(MEMORY_MODES.map { it.first }, s.memoryMode, enabled = !s.busy) { onMemoryMode(it) }
                     Note(MEMORY_MODES[s.memoryMode].second)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // the name takes what the button leaves: a long name squeezed "Change" to one letter a line
-                    Box(Modifier.weight(1f)) { Note("Model: $modelLabel") }
-                    TextButton(onClick = onChangeModel, enabled = !s.busy) { Text("Change") }
+                    Box(Modifier.weight(1f)) { Note("モデル: ${modelLabel}") }
+                    TextButton(onClick = onChangeModel, enabled = !s.busy) { Text("変更") }
                 }
             }
         }
         if (myTask != null) {
-            Note("Updating the model: ${myTask.status}")
+            Note("モデルを更新中: ${myTask.status}")
             LinearProgressIndicator(progress = { myTask.fraction }, modifier = Modifier.fillMaxWidth())
         } else if (updateBytes > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Model update available (%.1f GB)".format(updateBytes / 1e9), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onUpdate, enabled = !s.busy) { Text("Update") }
+            Text("モデルの更新あり (%.1f GB)".format(updateBytes / 1e9), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onUpdate, enabled = !s.busy) { Text("更新") }
         }
     }
     // Draw: one tap, one job. The button shows a spinner until the job is in the queue, so a second tap (or a
@@ -1039,7 +1039,7 @@ fun Create(
         val fiboNeedsPicture = s.model in NEEDS_PICTURE && s.edit == null
         var adding by remember { mutableStateOf(false) }
         val addScope = rememberCoroutineScope()
-        BigButton(if (adding) "Adding…" else if (myTask != null) "Draw (after the update)" else "Draw",
+        BigButton(if (adding) "追加中…" else if (myTask != null) "生成（更新後）" else "生成",
             icon = AppIcons.Brush, busy = adding,
             enabled = !adding && myTask == null && s.prompt.isNotBlank() && installed && !fiboNeedsPicture,
             modifier = Modifier.fillMaxWidth(), onClick = {
@@ -1051,11 +1051,11 @@ fun Create(
                     val j = withContext(Dispatchers.IO) { enqueueFromCreate(ctx, s) }
                     if (Queue.store.get(j.id) != null) {
                         if (!s.seedLocked) s.seed = Random.nextLong(0, 1_000_000_000)   // the next job draws a new picture
-                        s.status = "Added to the queue"
+                        s.status = "キューに追加しました"
                     }
                     kotlinx.coroutines.delay((500 - (System.currentTimeMillis() - t0)).coerceAtLeast(0))
                 } catch (e: Exception) {
-                    s.status = "Could not add to the queue: ${e.message}"
+                    s.status = "キューに追加できませんでした: ${e.message}"
                 } finally { adding = false }
             }
         })
@@ -1067,8 +1067,8 @@ fun Create(
         val progress by QueueService.progress.collectAsState()
         val queueLine = remember(tick, progress) {
             val left = Queue.store.waitingCount()
-            if (left == 0) "" else "In the queue: $left" + (Queue.store.get(progress.first)?.let { j ->
-                " · drawing \"${j.prompt.take(30)}…\"" + if (progress.second.isNotEmpty()) ": ${progress.second}" else "" } ?: "")
+            if (left == 0) "" else "キュー内: ${left}" + (Queue.store.get(progress.first)?.let { j ->
+                " · 生成中「${j.prompt.take(30)}…」" + if (progress.second.isNotEmpty()) ": ${progress.second}" else "" } ?: "")
         }
         LaunchedEffect(tick) {
             val j = Queue.store.all().lastOrNull { it.origin == "create" && it.state == JobState.DONE && it.resultUri != null }
@@ -1079,7 +1079,7 @@ fun Create(
             s.shownJob = j.id
             s.picture = bmp; s.savedFor = bmp; s.genW = bmp.width; s.pictureMs = j.ms
             s.clipUri = if (j.model == "wan") e.uri else null
-            s.status = "Done in %.0f s · saved to the gallery".format(j.ms / 1000.0)
+            s.status = "%.0f 秒で完了 · ギャラリーに保存済み".format(j.ms / 1000.0)
         }
         if (queueLine.isNotEmpty()) TextButton(onClick = onQueue) { Text(queueLine, style = MaterialTheme.typography.bodySmall) }
         val bmp = s.picture
@@ -1091,14 +1091,14 @@ fun Create(
                 if (clip != null) GifPlayer(clip, m) else Image(bmp.asImageBitmap(), null, m)
                 if (s.status.isNotEmpty()) Text(s.status, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
                 if (clip == null) Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill(if (s.savedFor === bmp) "Saved" else "Save", enabled = !s.busy && s.savedFor !== bmp) {
+                    Pill(if (s.savedFor === bmp) "保存済み" else "保存", enabled = !s.busy && s.savedFor !== bmp) {
                         scope.launch(Dispatchers.IO) {
                             Gallery.save(ctx, bmp, s.prompt, s.seed, if (anima) s.steps else 4, s.pictureMs)
                             s.savedFor = bmp
-                            s.status = "Saved to Pictures/Anima (${bmp.width}×${bmp.height})"
+                            s.status = "Pictures/Anima に保存 (${bmp.width}×${bmp.height})"
                         }
                     }
-                    if (bmp.width == s.genW && Upscaler.fits(bmp.width, bmp.height) && animaInstalled) Pill("Upscale 4×", enabled = !s.busy && !Installer.isRunning("anima")) {
+                    if (bmp.width == s.genW && Upscaler.fits(bmp.width, bmp.height) && animaInstalled) Pill("4倍に拡大", enabled = !s.busy && !Installer.isRunning("anima")) {
                         s.busy = true
                         scope.launch {
                             val w = bmp.width
@@ -1107,13 +1107,13 @@ fun Create(
                             val up = withContext(Dispatchers.Default) { ensureEngine(); Engine.upscale(px, w, h) }
                             if (up == null) s.status = Engine.lastError() else {
                                 s.picture = Bitmap.createBitmap(up, 4 * w, 4 * h, Bitmap.Config.ARGB_8888)
-                                s.status = "Upscaled to %d×%d in %.2f s".format(4 * w, 4 * h, Engine.lastTimes()[3] / 1000)
+                                s.status = "%.2f 秒で %d×%d に拡大しました".format(4 * w, 4 * h, Engine.lastTimes()[3] / 1000)
                             }
                             s.busy = false
                         }
                     }
                     // the finished picture as the next drawing's guide: the bitmap already in memory, no file written
-                    if (anima) Pill("Use as guide", enabled = !s.busy && s.guide !== bmp) { s.guide = bmp; s.status = "Set as the guide picture" }
+                    if (anima) Pill("ガイドに使う", enabled = !s.busy && s.guide !== bmp) { s.guide = bmp; s.status = "ガイド画像に設定" }
                 }
             }
         }
@@ -1127,7 +1127,7 @@ fun Create(
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (installed) result()
-            if (s.picture == null) Text("The finished picture shows here.", style = MaterialTheme.typography.bodySmall,
+            if (s.picture == null) Text("完成した画像がここに表示されます。", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             RecentStrip(5, onOpen, onSeeAll)
             Spacer(Modifier.height(24.dp))
@@ -1153,12 +1153,12 @@ private fun RecentStrip(columns: Int, onOpen: (Gallery.Entry) -> Unit, onSeeAll:
     if (recent.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val seeAll: @Composable () -> Unit = {
-            Text("See all", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.link,
+            Text("すべて見る", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = p.link,
                 modifier = Modifier.clickable(onClick = onSeeAll).padding(4.dp))
         }
-        if (p.holo) SectionLabel("Recent", trailing = seeAll)
+        if (p.holo) SectionLabel("最近", trailing = seeAll)
         else Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Recent", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("最近", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             seeAll()
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1202,21 +1202,21 @@ fun GalleryGrid(openMenu: () -> Unit, onOpen: (Gallery.Entry) -> Unit, selected:
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
         if (choosing) Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { stop() }) { Icon(AppIcons.Close, "Stop choosing") }
-            Text(if (chosen.isEmpty()) "Choose pictures" else "${chosen.size} chosen", Modifier.weight(1f).padding(start = 8.dp),
+            IconButton(onClick = { stop() }) { Icon(AppIcons.Close, "選択を終了") }
+            Text(if (chosen.isEmpty()) "画像を選択" else "${chosen.size} 件選択中", Modifier.weight(1f).padding(start = 8.dp),
                 fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             IconButton(onClick = {
                 chosen = if (chosen.size == shown.size) emptySet() else shown.map { it.uri.toString() }.toSet()
-            }) { Icon(AppIcons.SelectAll, if (chosen.size == shown.size) "Choose none" else "Choose all") }
-            IconButton(onClick = { asking = true }, enabled = chosen.isNotEmpty()) { Icon(AppIcons.Delete, "Delete chosen") }
-        } else ChatBar(openMenu, "Gallery", buttons = 1) {
-            Pill("Select", enabled = shown.isNotEmpty(), modifier = Modifier.padding(end = 12.dp)) { choosing = true }
+            }) { Icon(AppIcons.SelectAll, if (chosen.size == shown.size) "選択解除" else "すべて選択") }
+            IconButton(onClick = { asking = true }, enabled = chosen.isNotEmpty()) { Icon(AppIcons.Delete, "選択を削除") }
+        } else ChatBar(openMenu, "ギャラリー", buttons = 1) {
+            Pill("選択", enabled = shown.isNotEmpty(), modifier = Modifier.padding(end = 12.dp)) { choosing = true }
         }
         if (loaded && items.isNotEmpty()) PillChoices(GalleryFilter.values().map { it.label }, galleryFilter.ordinal,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { galleryFilter = GalleryFilter.values()[it] }
         if (asking) AlertDialog(onDismissRequest = { asking = false },
-            title = { Text(if (chosen.size == 1) "Delete this picture?" else "Delete ${chosen.size} pictures?") },
-            text = { Text("They are removed from the phone, not only from this list.") },
+            title = { Text(if (chosen.size == 1) "この画像を削除しますか？" else "${chosen.size} 件の画像を削除しますか？") },
+            text = { Text("一覧から消えるだけでなく、端末からも削除されます。") },
             confirmButton = { TextButton(onClick = {
                 asking = false
                 val gone = items.filter { it.uri.toString() in chosen }
@@ -1225,14 +1225,14 @@ fun GalleryGrid(openMenu: () -> Unit, onOpen: (Gallery.Entry) -> Unit, selected:
                     items = items - gone.toSet()
                     stop()
                 }
-            }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel") } })
+            }) { Text("削除") } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("キャンセル") } })
         if (loaded && shown.isEmpty()) {
             Text(when {
-                items.isEmpty() -> "No saved pictures yet."
-                galleryFilter == GalleryFilter.CLIPS -> "No clips yet."
-                galleryFilter == GalleryFilter.EDITS -> "No edits yet. Pictures you change with Klein, Qwen or Fibo, and upscales, show here."
-                else -> "No pictures yet."
+                items.isEmpty() -> "保存された画像はありません。"
+                galleryFilter == GalleryFilter.CLIPS -> "動画はまだありません。"
+                galleryFilter == GalleryFilter.EDITS -> "編集履歴はまだありません。Klein / Qwen / Fiboで編集した画像や拡大画像が表示されます。"
+                else -> "画像はまだありません。"
             }, Modifier.padding(16.dp), color = LocalPaper.current.muted)
             return@Column
         }
@@ -1259,7 +1259,7 @@ fun GalleryGrid(openMenu: () -> Unit, onOpen: (Gallery.Entry) -> Unit, selected:
                         verticalAlignment = Alignment.CenterVertically) {
                         Text("▶", color = Color.White, fontSize = 9.sp)
                         Spacer(Modifier.width(3.dp))
-                        Text("Clip", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text("動画", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                     }
                     if (choosing) Box(Modifier.align(Alignment.TopStart).padding(6.dp).size(24.dp).clip(roundShape())
                         .background(if (on) scheme.surface else Color.Black.copy(alpha = 0.25f))) {
@@ -1296,13 +1296,13 @@ fun Detail(e0: Gallery.Entry, onBack: () -> Unit, onUse: (Gallery.Entry) -> Unit
     val wide = isWide() && !panel   // as a side panel: one column, the picture on top
     Row(Modifier.fillMaxSize()) {
     if (wide) Column(Modifier.weight(1.3f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("‹ Back") }
+        TextButton(onClick = onBack) { Text("‹ 戻る") }
         picture()
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (!wide) { TextButton(onClick = onBack) { Text(if (panel) "Close" else "‹ Back") }; picture() } else Spacer(Modifier.height(40.dp))
+        if (!wide) { TextButton(onClick = onBack) { Text(if (panel) "閉じる" else "‹ 戻る") }; picture() } else Spacer(Modifier.height(40.dp))
         Text(e.prompt)
-        Text(listOf("seed ${e.seed}", "${e.steps} steps", e.sampler, e.scheduler,
+        Text(listOf("シード ${e.seed}", "${e.steps} ステップ", e.sampler, e.scheduler,
             if (e.loras.isEmpty()) "" else "LoRA " + e.loras.joinToString { "${Loras.title(ctx, it.name)} ×%.2f".format(it.strength) },
             "${e.width}×${e.height}").filter { it.isNotEmpty() }
             .joinToString(" · "), style = MaterialTheme.typography.bodySmall)
@@ -1310,23 +1310,23 @@ fun Detail(e0: Gallery.Entry, onBack: () -> Unit, onUse: (Gallery.Entry) -> Unit
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(onClick = { onUse(e) }) { Text("Use this prompt") }
+            Button(onClick = { onUse(e) }) { Text("このプロンプトを使う") }
             // centred on the blue button, which is taller than it looks (room for a finger)
-            Pill("Share", modifier = Modifier.height(40.dp).align(Alignment.CenterVertically)) {
+            Pill("共有", modifier = Modifier.height(40.dp).align(Alignment.CenterVertically)) {
                 val send = Intent(Intent.ACTION_SEND).setType(Gallery.mime(ctx, e)).putExtra(Intent.EXTRA_STREAM, e.uri)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                ctx.startActivity(Intent.createChooser(send, "Share picture"))
+                ctx.startActivity(Intent.createChooser(send, "画像を共有"))
             }
-            Pill("Delete", enabled = !upscaling, modifier = Modifier.height(40.dp).align(Alignment.CenterVertically)) {
+            Pill("削除", enabled = !upscaling, modifier = Modifier.height(40.dp).align(Alignment.CenterVertically)) {
                 scope.launch(Dispatchers.IO) { Gallery.delete(ctx, e); withContext(Dispatchers.Main) { onBack() } } }
         }
         // 4x bigger, in place of this picture. Up to 1024 on the long side: 4x of more would not fit in memory.
         val b = bmp
         // the upscaler runs on the AI chip: phones without one never get it, so no button that can only say "download Anima"
         if (Chip.supported && !gif && b != null && Upscaler.fits(b.width, b.height)) {
-            Pill("Upscale 4× (replaces this picture)", enabled = !upscaling && Upscaler.available(ctx)) {
+            Pill("4倍に拡大（元の画像を置換）", enabled = !upscaling && Upscaler.available(ctx)) {
                 upscaling = true
-                note = if (QueueService.progress.value.first.isNotEmpty()) "Upscaling after the picture being drawn…" else "Upscaling…"
+                note = if (QueueService.progress.value.first.isNotEmpty()) "現在の画像生成後に拡大します…" else "拡大中…"
                 // not this screen's scope: leaving the screen must not drop the bigger picture half way
                 Upscaler.scope.launch {
                     val t = System.currentTimeMillis()
@@ -1337,20 +1337,20 @@ fun Detail(e0: Gallery.Entry, onBack: () -> Unit, onUse: (Gallery.Entry) -> Unit
                     withContext(Dispatchers.Main) {
                         r.onSuccess { (ne, big) ->
                             e = ne; bmp = big
-                            note = "Upscaled to ${big.width}×${big.height} in %.0f s; it replaced the original".format((System.currentTimeMillis() - t) / 1000.0)
-                        }.onFailure { note = "Could not upscale: ${it.message}" }
+                            note = "%.0f 秒で ${big.width}×${big.height} に拡大し、元の画像を置換しました".format((System.currentTimeMillis() - t) / 1000.0)
+                        }.onFailure { note = "拡大できませんでした: ${it.message}" }
                         upscaling = false
                     }
                 }
             }
-            if (!Upscaler.available(ctx)) Text("The upscaler comes with Anima: download Anima to use it.", style = MaterialTheme.typography.bodySmall)
+            if (!Upscaler.available(ctx)) Text("アップスケーラーはAnimaに同梱されています。Animaをダウンロードしてください。", style = MaterialTheme.typography.bodySmall)
         }
         if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         // any picture as a home-screen icon: Android only lets the launcher icon itself be one of the built-in ones
-        Pill("Add to home screen as an icon", enabled = bmp != null) {
+        Pill("ホーム画面にアイコンを追加", enabled = bmp != null) {
             val b2 = bmp ?: return@Pill
             if (!AppIcon.pinPicture(ctx, b2, e.seed.toString() + "-" + e.uri.lastPathSegment))
-                android.widget.Toast.makeText(ctx, "This launcher cannot add shortcuts", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(ctx, "このランチャーではショートカットを追加できません", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     }

@@ -86,8 +86,7 @@ fun ModelsScreen(onChanged: () -> Unit, onBack: () -> Unit) {
         }
         checking = false
         tick++
-        checked = if (failed.isNotEmpty()) "Could not get the file list of ${failed.joinToString(", ")} from Hugging Face, " +
-            "so updates for it are not shown." else "All up to date as of now, apart from any update shown below."
+        checked = if (failed.isNotEmpty()) "Hugging Faceから ${failed.joinToString(", ")} のファイル一覧を取得できなかったため、更新は表示されません。" else "下に表示されているもの以外は最新です。"
     }
     LaunchedEffect(Unit) {
         builds.forEach { b -> b.cachedManifest(ctx)?.let { manifests[b.id] = it } }
@@ -113,16 +112,16 @@ fun ModelsScreen(onChanged: () -> Unit, onBack: () -> Unit) {
 
     val holo = LocalPaper.current.holo
     Column {
-    if (holo) BackBar("Model Management", onBack)
+    if (holo) BackBar("モデル管理", onBack)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!holo) {
-            TextButton(onClick = onBack) { Text("‹ Back") }
-            Text("Model Management", style = MaterialTheme.typography.headlineSmall)
+            TextButton(onClick = onBack) { Text("‹ 戻る") }
+            Text("モデル管理", style = MaterialTheme.typography.headlineSmall)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Pill(if (checking) "Checking…" else "Check for updates", enabled = !checking) { scope.launch { check() } }
+            Pill(if (checking) "確認中…" else "更新を確認", enabled = !checking) { scope.launch { check() } }
             val free = remember(tick) { runCatching { StatFs(ctx.getExternalFilesDir(null)!!.path).availableBytes }.getOrDefault(0L) }
-            Text("Free: ${gb(free)}", style = MaterialTheme.typography.bodySmall)
+            Text("空き: ${gb(free)}", style = MaterialTheme.typography.bodySmall)
         }
         if (checked.isNotEmpty()) Text(checked, style = MaterialTheme.typography.bodySmall)
 
@@ -135,18 +134,18 @@ fun ModelsScreen(onChanged: () -> Unit, onBack: () -> Unit) {
                     val g = model.gpu?.takeIf { it.available }
                     // every model shows the choice; a side with no build yet is greyed out and says so
                     if (model in ModelStore.SETUP_CHAT && LocalLing.onProcessor)
-                        Text("Runs on this phone's processor.", style = MaterialTheme.typography.bodySmall)
+                        Text("端末のCPUで動作します。", style = MaterialTheme.typography.bodySmall)
                     else run {
-                        Text(if (model in ModelStore.SETUP_CHAT) "Runs on" else "Draws on", style = MaterialTheme.typography.labelMedium)
+                        Text(if (model in ModelStore.SETUP_CHAT) "動作先" else "生成先", style = MaterialTheme.typography.labelMedium)
                         val sides = listOf(false, true)
                         fun exists(on: Boolean) = if (on) g != null || model.sameFilesOnGpu else model.aiChip
-                        PillChoices(listOf("AI chip", "Graphics chip"), if (exists(gpuOn)) sides.indexOf(gpuOn) else -1,
+                        PillChoices(listOf("AIチップ", "グラフィックスチップ"), if (exists(gpuOn)) sides.indexOf(gpuOn) else -1,
                             enabledAt = { exists(sides[it]) }) { i ->
                             val on = sides[i]
                             if (gpuOn != on) { model.setRunsOnGpu(ctx, on); tick++; onChanged() }
                         }
-                        if (!model.aiChip) Text("AI chip: no build for this phone yet.", style = MaterialTheme.typography.bodySmall)
-                        if (g == null && !model.sameFilesOnGpu) Text("Graphics chip: not built yet.", style = MaterialTheme.typography.bodySmall)
+                        if (!model.aiChip) Text("AIチップ: この端末向けビルドは未対応です。", style = MaterialTheme.typography.bodySmall)
+                        if (g == null && !model.sameFilesOnGpu) Text("グラフィックスチップ: 未ビルドです。", style = MaterialTheme.typography.bodySmall)
                     }
                     for (b in listOfNotNull(model.takeIf { it.aiChip }, g)) {
                         if (model.aiChip && g != null) HorizontalDivider()
@@ -156,23 +155,21 @@ fun ModelsScreen(onChanged: () -> Unit, onBack: () -> Unit) {
                 }
             }
         }
-        Text("Licences: " + models.joinToString(" ") { it.licence }, style = MaterialTheme.typography.bodySmall)
+        Text("ライセンス: " + models.joinToString(" ") { it.licence }, style = MaterialTheme.typography.bodySmall)
     }
     }
 
     confirm?.let { (b, again) ->
-        val where = if (b.onGraphicsChip) " (graphics chip)" else if (ModelStore.byId(b.baseId).gpu?.available == true) " (AI chip)" else ""
+        val where = if (b.onGraphicsChip) "（グラフィックスチップ）" else if (ModelStore.byId(b.baseId).gpu?.available == true) "（AIチップ）" else ""
         AlertDialog(onDismissRequest = { confirm = null },
-            title = { Text((if (again) "Download ${b.title} again?" else "Delete ${b.title}?") + where) },
-            text = { Text(if (again) "Its files are deleted, then downloaded fresh from Hugging Face. Use this if the model " +
-                "draws wrongly or a file got damaged." else "Its files are removed from the phone. You can download it " +
-                "again later.") },
+            title = { Text((if (again) "${b.title} を再ダウンロードしますか？" else "${b.title} を削除しますか？") + where) },
+            text = { Text(if (again) "ファイルを削除し、Hugging Faceから再取得します。生成異常やファイル破損時に使ってください。" else "端末からファイルを削除します。後から再ダウンロードできます。") },
             confirmButton = { TextButton(onClick = {
                 confirm = null
                 if (again) start(b, true)
                 else scope.launch { withContext(Dispatchers.IO) { free(b); b.delete(ctx) }; tick++; onChanged() }
-            }) { Text(if (again) "Download again" else "Delete") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } })
+            }) { Text(if (again) "再ダウンロード" else "削除") } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("キャンセル") } })
     }
 }
 
@@ -198,20 +195,20 @@ private fun BuildRow(
     val version = remember(tick, busy) { b.installedVersion(ctx) }
     // only against a list fetched just now: a cached one can be older than the files on the phone
     val changed = remember(tick, busy, m, fresh) { if (m != null && fresh && variant != null) b.outdated(ctx, m) else emptyList() }
-    val label = if (b.onGraphicsChip) "Graphics chip" else if (b.gpu?.available == true) "AI chip" else null
+    val label = if (b.onGraphicsChip) "グラフィックスチップ" else if (b.gpu?.available == true) "AIチップ" else null
     val size = m?.let { it.bytes(variant ?: it.variants.first().id) }
 
     Text(buildString {
         label?.let { append(it).append(": ") }
-        append(if (variant != null) "Downloaded, version $version" else "Not downloaded")
+        append(if (variant != null) "導入済み（バージョン ${version}）" else "未ダウンロード")
         size?.let { append(" · ").append(gb(it)) }
     }, style = MaterialTheme.typography.bodyMedium)
     if (variant != null && m != null && changed.isNotEmpty()) {
-        Text((if (m.version > version) "Update to version ${m.version}" else "Update available") + (m.notes.trimEnd('.', ' ').takeIf { it.isNotBlank() }?.let { ": $it" } ?: "") +
-            ". Downloads ${gb(changed.sumOf { it.size })} (${changed.size} of ${(m.shared + m.variant(variant).files).size} files).",
+        Text((if (m.version > version) "バージョン ${m.version} に更新" else "更新あり") + (m.notes.trimEnd('.', ' ').takeIf { it.isNotBlank() }?.let { ": $it" } ?: "") +
+            "。${gb(changed.sumOf { it.size })} をダウンロード（${changed.size} / ${(m.shared + m.variant(variant).files).size} ファイル）。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
     }
-    if (inUse) Text("In use right now. Delete and download again once it has finished.", style = MaterialTheme.typography.bodySmall)
+    if (inUse) Text("使用中です。完了後に削除・再ダウンロードできます。", style = MaterialTheme.typography.bodySmall)
     task?.let { t ->
         if (t.running || t.failed) {
             if (t.running) LinearProgressIndicator(progress = { t.fraction }, modifier = Modifier.fillMaxWidth())
@@ -221,14 +218,14 @@ private fun BuildRow(
     // wraps onto a second line when Update, Download again and Delete do not fit side by side
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
-            busy -> Pill("Cancel", onClick = { Installer.cancel(b.id) })
-            variant == null -> Button(onClick = { onStart(false) }, enabled = m != null) { Text("Download") }
+            busy -> Pill("キャンセル", onClick = { Installer.cancel(b.id) })
+            variant == null -> Button(onClick = { onStart(false) }, enabled = m != null) { Text("ダウンロード") }
             else -> {
-                if (changed.isNotEmpty()) Button(onClick = { onStart(false) }, enabled = !inUse) { Text("Update") }
-                Pill("Download again", enabled = m != null && !inUse, onClick = onRedownload)
-                Pill("Delete", enabled = !inUse, onClick = onDelete)
+                if (changed.isNotEmpty()) Button(onClick = { onStart(false) }, enabled = !inUse) { Text("更新") }
+                Pill("再ダウンロード", enabled = m != null && !inUse, onClick = onRedownload)
+                Pill("削除", enabled = !inUse, onClick = onDelete)
             }
         }
-        b.pageUrl?.let { url -> Pill("Model page") { uri.openUri(url) } }
+        b.pageUrl?.let { url -> Pill("モデルページ") { uri.openUri(url) } }
     }
 }

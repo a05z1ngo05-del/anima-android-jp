@@ -47,7 +47,7 @@ class ChatController(ctx: Context) {
             name
         }
         val prev = store.get(id)
-        val title = prev?.title ?: text.lineSequence().first().take(40).ifBlank { "Picture" }
+        val title = prev?.title ?: text.lineSequence().first().take(40).ifBlank { "画像" }
         save(Conversation(id, title, System.currentTimeMillis(), prev?.thinking ?: thinking,
             (prev?.msgs ?: emptyList()) + Msg.User(msgId, text, imageFile)))
         stopping = false
@@ -56,7 +56,7 @@ class ChatController(ctx: Context) {
         QueueService.kick(app)
         scope.launch { runCatching { turn(id) }.onFailure { e ->
             Log.e("ling", "turn failed", e)
-            append(id, Msg.Assistant(newId(), "Something went wrong: ${e.message}", ""))
+            append(id, Msg.Assistant(newId(), "エラーが発生しました: ${e.message}", ""))
         }
             _state.value = TurnState(id, "idle", "", "")
         }
@@ -82,7 +82,7 @@ class ChatController(ctx: Context) {
                 // here (the chat holds the chip), so they can go.
                 if (smallMemory(app)) Engines.release()
                 if (!LocalLing.start(app)) {
-                    append(id, Msg.Assistant(newId(), "${LocalLing.name(app)} could not start: ${LocalLing.lastLog}", ""))
+                    append(id, Msg.Assistant(newId(), "${LocalLing.name(app)} を起動できませんでした: ${LocalLing.lastLog}", ""))
                     return@withChat
                 }
             }
@@ -99,7 +99,7 @@ class ChatController(ctx: Context) {
                 val (ok, lastBad) = handleTools(id, calls)
                 if (ok) { queued = true; badInARow = 0 } else badInARow++
                 if (badInARow >= 2) {
-                    append(id, Msg.Assistant(newId(), "I couldn't queue that picture: $lastBad", ""))
+                    append(id, Msg.Assistant(newId(), "画像をキューに追加できませんでした: ${lastBad}", ""))
                     break
                 }
                 if (stopping) break
@@ -135,7 +135,7 @@ class ChatController(ctx: Context) {
                 }
             }
         } catch (e: Exception) {
-            append(id, Msg.Assistant(newId(), text.toString().ifBlank { "${LocalLing.name(app)} stopped answering: ${e.message}" }, thought.toString()))
+            append(id, Msg.Assistant(newId(), text.toString().ifBlank { "${LocalLing.name(app)} の応答が停止しました: ${e.message}" }, thought.toString()))
             return null
         }
         if (text.isNotBlank() || thought.isNotBlank()) append(id, Msg.Assistant(newId(), text.toString().trim(), thought.toString().trim()))
@@ -158,7 +158,7 @@ class ChatController(ctx: Context) {
         val installed = installedPictureModels()
         for (k in calls) {
             append(id, Msg.ToolCall(newId(), k.id, k.name, k.args.toString()))
-            val result = if (k.name != "draw_picture") JSONObject().put("error", "Unknown tool ${k.name}; use draw_picture.")
+            val result = if (k.name != "draw_picture") JSONObject().put("error", "不明なツール ${k.name}。draw_pictureを使用してください。")
             else when (val r = checkDraw(
                     if (wantsEdit && target.first != null) runCatching { JSONObject(k.args.toString()).put("edit", true).toString() }
                         .getOrDefault(k.args.toString()) else k.args.toString(),
@@ -279,7 +279,7 @@ class ChatController(ctx: Context) {
             .put("content", systemPrompt(if (drawing == "noctq") "Noct Q" else "Qwen-Image")))
         for (m in c.msgs) when (m) {
             is Msg.User -> a.put(JSONObject().put("role", "user")
-                .put("content", m.text + if (m.imageFile != null) "\n[the user attached a picture]" else ""))
+                .put("content", m.text + if (m.imageFile != null) "\n[ユーザーが画像を添付しました]" else ""))
             is Msg.Assistant -> if (m.text.isNotBlank()) a.put(JSONObject().put("role", "assistant").put("content", m.text))
             is Msg.ToolCall -> a.put(JSONObject().put("role", "assistant").put("content", "").put("tool_calls", JSONArray().put(
                 JSONObject().put("id", m.callId).put("type", "function")

@@ -69,7 +69,7 @@ object Sampling {
                 val lo = tab.first().pow(1 / 7.0); val hi = tab.last().pow(1 / 7.0)
                 DoubleArray(steps) { x -> (hi + (if (steps == 1) 0.0 else x.toDouble() / (steps - 1)) * (lo - hi)).pow(7.0) }
             }
-            else -> error("unknown scheduler $name")
+            else -> error("不明なスケジューラー: ${name}")
         }
     }
 

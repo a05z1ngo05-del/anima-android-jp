@@ -127,7 +127,7 @@ class LoraLibraryTest {
         try {
             Loras.resolve(d, listOf(LoraUse("here.safetensors", 0.8f), LoraUse("gone.safetensors", 1f)))
             fail("a missing LoRA should stop the drawing")
-        } catch (e: IllegalStateException) { assertTrue(e.message, e.message!!.contains("\"gone\"")) }
+        } catch (e: IllegalStateException) { assertTrue(e.message, e.message!!.contains("「gone」")) }
     }
 
     @Test fun noLoraMeansNoEngineSetting() {
@@ -152,7 +152,7 @@ class LoraLibraryTest {
     @Test fun aSetTooBigForTheChipIsRefusedPlainly() {
         val work = dir()
         try { Loras.engineEnv("anima", listOf(res("tiny_kohya.safetensors") to 1f), work, limit = 1000L); fail("over the limit") }
-        catch (e: IllegalStateException) { assertTrue(e.message, e.message!!.contains("fewer LoRAs")) }
+        catch (e: IllegalStateException) { assertTrue(e.message, e.message!!.contains("LoRAを減らす")) }
         assertFalse(File(work, "lora.ulora").exists())
     }
 
@@ -173,8 +173,8 @@ class LoraRowTextTest {
 
     @Test fun theDetailLineSaysWhatIsLeftOutAndWhatIsNotReady() {
         assertEquals("rank 16 · 92 MB", loraDetail(Loras.LoraInfo("a", "anima", "a", 16, 92_000_000L, 280, 0)))
-        assertEquals("rank 16 · 92 MB · 1 layer left out", loraDetail(Loras.LoraInfo("a", "anima", "a", 16, 92_000_000L, 280, 1)))
-        assertEquals("rank 8 · 40 MB · 12 layers left out · Not usable yet",
+        assertEquals("rank 16 · 92 MB · 1 レイヤーを除外", loraDetail(Loras.LoraInfo("a", "anima", "a", 16, 92_000_000L, 280, 1)))
+        assertEquals("rank 8 · 40 MB · 12 レイヤーを除外 · まだ使用不可",
             loraDetail(Loras.LoraInfo("a", "toy", "a", 8, 40_000_000L, 100, 12)))
     }
 }

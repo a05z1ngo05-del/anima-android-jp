@@ -19,9 +19,9 @@ import kotlinx.coroutines.launch
 
 /** (title, text) of the download notification for the models downloading now: (model title, its status) each. */
 fun installText(running: List<Pair<String, String>>): Pair<String, String> = when (running.size) {
-    0 -> "Finishing downloads" to ""
-    1 -> "Downloading ${running[0].first}" to running[0].second
-    else -> "Downloading ${running.size} models" to running.joinToString(" · ") { "${it.first}: ${it.second}" }
+    0 -> "ダウンロードを完了中" to ""
+    1 -> "${running[0].first} をダウンロード中" to running[0].second
+    else -> "${running.size} 件のモデルをダウンロード中" to running.joinToString(" · ") { "${it.first}: ${it.second}" }
 }
 
 /**
@@ -50,7 +50,7 @@ class InstallService : Service() {
     override fun onCreate() {
         super.onCreate()
         nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH, "Model downloads", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH, "モデルのダウンロード", NotificationManager.IMPORTANCE_LOW))
     }
 
     private fun note(): Notification {

@@ -42,7 +42,7 @@ class QueueService : Service() {
         /** Stops job [id] if it is being drawn now (the Queue screen's Stop button). */
         fun stop(id: String) {
             DrawStop.stop(id)
-            if (DrawStop.stopped(id)) _progress.value = id to "stopping after this step"
+            if (DrawStop.stopped(id)) _progress.value = id to "このステップ後に停止"
         }
         /** Starts the worker. Android only allows this while the app is on screen; otherwise the jobs wait for the
          *  next time it is opened (MainActivity kicks again on resume). */
@@ -63,8 +63,8 @@ class QueueService : Service() {
         Queue.init(this)
         Engines.init(this)
         nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH_WORK, "Drawing", NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CH_DONE, "Finished pictures", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_WORK, "生成", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_DONE, "完成した画像", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     private fun openApp(uri: String? = null): PendingIntent = PendingIntent.getActivity(this, uri?.hashCode() ?: 0,
@@ -76,18 +76,18 @@ class QueueService : Service() {
             .setContentTitle(title).setOngoing(true).setOnlyAlertOnce(true)
             .setProgress(total, step, total == 0).setContentIntent(openApp())
             .apply {
-                if (job != null) addAction(Notification.Action.Builder(null, "Stop",
+                if (job != null) addAction(Notification.Action.Builder(null, "停止",
                     PendingIntent.getService(this@QueueService, 2, Intent(this@QueueService, QueueService::class.java)
                         .setAction(ACTION_STOP).putExtra(EXTRA_JOB, job), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
             }
-            .addAction(Notification.Action.Builder(null, "Cancel the rest",
+            .addAction(Notification.Action.Builder(null, "残りをキャンセル",
                 PendingIntent.getService(this, 1, Intent(this, QueueService::class.java).setAction(ACTION_CANCEL),
                     PendingIntent.FLAG_IMMUTABLE)).build())
             .build()
 
     private fun finished(j: Job, bmp: Bitmap, uri: String) {
         val n = Notification.Builder(this, CH_DONE).setSmallIcon(android.R.drawable.ic_menu_gallery)
-            .setContentTitle("Picture ready").setContentText(j.prompt.take(80)).setLargeIcon(bmp)
+            .setContentTitle("画像が完成しました").setContentText(j.prompt.take(80)).setLargeIcon(bmp)
             .setStyle(Notification.BigPictureStyle().bigPicture(bmp)).setAutoCancel(true).setGroup("done")
             .setContentIntent(openApp(uri)).build()
         nm.notify(j.id.hashCode(), n)
@@ -95,8 +95,8 @@ class QueueService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (android.os.Build.VERSION.SDK_INT >= 29)
-            startForeground(ID_WORK, working("Getting ready…", 0, 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        else startForeground(ID_WORK, working("Getting ready…", 0, 0))   // Android 9: no service types yet
+            startForeground(ID_WORK, working("準備中…", 0, 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        else startForeground(ID_WORK, working("準備中…", 0, 0))   // Android 9: no service types yet
         if (intent?.action == ACTION_STOP) intent.getStringExtra(EXTRA_JOB)?.let { stop(it) }
         if (intent?.action == ACTION_CANCEL) {
             Queue.store.all().filter { it.state == JobState.WAITING }
@@ -117,24 +117,24 @@ class QueueService : Service() {
                 // screen locks, and so pictures it asks for start at once
                 val j = Queue.store.nextWaiting() ?: if (Chat.busy()) {
                     _progress.value = "" to ""
-                    nm.notify(ID_WORK, working("${LocalLing.name(this)} is answering…", 0, 0))
+                    nm.notify(ID_WORK, working("${LocalLing.name(this)} が応答中…", 0, 0))
                     if (!wl.isHeld) wl.acquire(10 * 60_000L)
                     delay(300)
                     continue
                 } else break
                 // recounted on every update, so jobs added while this one draws show up in "k of n"
-                fun title() = "Drawing ${done + 1} of ${done + Queue.store.waitingCount()}"
+                fun title() = "${done + 1} / ${done + Queue.store.waitingCount()} を生成中"
                 DrawStop.begin(j.id)
                 Queue.store.update(j.id) { it.copy(state = JobState.DRAWING) }
-                val first = if (NpuGate.gate.holder.value == "chat") "waiting for the chat" else "starting"
+                val first = if (NpuGate.gate.holder.value == "chat") "チャットを待機中" else "starting"
                 _progress.value = j.id to first
                 nm.notify(ID_WORK, working("${title()} · $first", 0, 0, j.id))
                 wl.acquire(30 * 60_000L)
                 try {
                     NpuGate.gate.withQueue {
                         val step: (Int, Int) -> Unit = { i, n ->
-                            val what = if (DrawStop.stopped(j.id)) "stopping after this step"
-                                else if (i == 0) "reading the prompt" else "step $i of $n"
+                            val what = if (DrawStop.stopped(j.id)) "このステップ後に停止"
+                                else if (i == 0) "プロンプトを読み込み中" else "ステップ ${i} / ${n}"
                             _progress.value = j.id to what
                             nm.notify(ID_WORK, working("${title()} · $what", i, n, j.id))
                         }

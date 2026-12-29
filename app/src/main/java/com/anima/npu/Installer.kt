@@ -31,7 +31,7 @@ object Installer {
             internal set
         var fraction by mutableFloatStateOf(0f)
             internal set
-        var status by mutableStateOf("Starting…")
+        var status by mutableStateOf("開始中…")
             internal set
         var failed by mutableStateOf(false)
             internal set
@@ -64,16 +64,16 @@ object Installer {
                 if (store.installed(app) != null) beforeSwap()
                 store.install(app, m, variant) { done, total, what ->
                     t.fraction = if (total > 0) done.toFloat() / total else 1f
-                    t.status = "$what… ${gb(done)} of ${gb(total)}"
+                    t.status = "${what}… ${gb(done)} / ${gb(total)}"
                 }
                 t.fraction = 1f
-                t.status = "Done."
+                t.status = "完了。"
                 finished.add(store.id to variant)
             } catch (e: CancellationException) {
-                t.status = "Cancelled."
+                t.status = "キャンセル済み。"
                 t.failed = true
             } catch (e: Exception) {
-                t.status = e.message ?: "Download failed"
+                t.status = e.message ?: "ダウンロードに失敗しました"
                 t.failed = true
             } finally {
                 t.running = false

@@ -212,7 +212,7 @@ private fun CodeBox(lang: String, code: String, dark: Boolean) {
             Text(lang.ifEmpty { "code" }, Modifier.weight(1f), fontSize = 11.5.sp, color = scheme.onSurfaceVariant)
             IconButton(onClick = {
                 (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("code", code))
-            }, Modifier.size(32.dp)) { Icon(AppIcons.Copy, "Copy code", Modifier.size(15.dp), tint = scheme.onSurfaceVariant) }
+            }, Modifier.size(32.dp)) { Icon(AppIcons.Copy, "コードをコピー", Modifier.size(15.dp), tint = scheme.onSurfaceVariant) }
         }
         Text(code, Modifier.horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
             fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp, softWrap = false)

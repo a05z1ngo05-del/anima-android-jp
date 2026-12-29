@@ -76,7 +76,7 @@ object GpuEngine {
     @Volatile var vulkanFallbacks = 0
     @Volatile var lastFallback: String? = null
     /** The models the Vulkan engine can draw, for the Settings text. */
-    const val VULKAN_MODELS = "Anima, Klein, Krea, Qwen-Image, Fibo, MOSS, MOSS Base, Ideogram and Wan"
+    const val VULKAN_MODELS = "Anima、Klein、Krea、Qwen-Image、Fibo、MOSS、MOSS Base、Ideogram、Wan"
     /**
      * Vulkan draws when picked, or automatically on the chip it was checked on: the Snapdragon 8 Elite Gen 5's
      * graphics chip has a block for 8-bit matrix maths that only Vulkan reaches (about 1.5x faster per step with a
@@ -155,7 +155,7 @@ object GpuEngine {
             }
             val code = proc.waitFor()
             DrawStop.check()   // ended by the Stop button
-            if (code != 0) error("$lib stopped (code $code): ${last.joinToString(" | ")}")
+            if (code != 0) error("${lib} が停止しました (code ${code}): ${last.joinToString(" | ")}")
         } finally {
             DrawStop.watch(null)
             if (proc.isAlive) proc.destroy()
@@ -182,7 +182,7 @@ object GpuEngine {
         val nd = File(work, "neg").apply { mkdirs() }
         read(nd)
         val n = File(work, "nctx.f32")
-        if (!File(nd, "ctx.f32").renameTo(n)) error("the negative prompt's reader gave no rows")
+        if (!File(nd, "ctx.f32").renameTo(n)) error("ネガティブプロンプトの読み込み結果が空です")
         return n
     }
 
@@ -225,7 +225,7 @@ object GpuEngine {
     private fun decodeFlux2(ctx: Context, drawn: File, h: Int, w: Int, wdir: File): IntArray {
         val C = 128
         val z = readF32(drawn)
-        if (z.size != h * w * C) error("graphics-chip engine gave ${z.size} numbers, not ${h * w * C}")
+        if (z.size != h * w * C) error("グラフィックスチップエンジンの出力サイズが不正です (${z.size} / ${h * w * C})")
         val lat = FloatArray(z.size)
         for (y in 0 until h) for (x in 0 until w) for (c in 0 until 32) for (i in 0 until 2) for (j in 0 until 2)
             lat[((2 * y + i) * (2 * w) + 2 * x + j) * 32 + c] = z[((y * w + x) * 32 + c) * 4 + i * 2 + j]
@@ -236,7 +236,7 @@ object GpuEngine {
             mapOf("TUNEFILE" to File(home(ctx), "tae_f2.tune").absolutePath))
         val rgb = readF32(File(dec, "gpu_rgb.f32"))
         val H = h * 16; val W = w * 16
-        if (rgb.size != H * W * 3) error("picture decoder gave ${rgb.size} numbers, not ${H * W * 3}")
+        if (rgb.size != H * W * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${H * W * 3})")
         fun px(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
         return IntArray(H * W) { k ->
             (0xFF shl 24) or (px(rgb[3 * k]) shl 16) or (px(rgb[3 * k + 1]) shl 8) or px(rgb[3 * k + 2])
@@ -280,7 +280,7 @@ object GpuEngine {
         val h = height / 16; val w = width / 16; val C = 128
         val wdir = ideogramDir(ctx)
         val table = readF32(ModelStore.IDEOGRAM.gpu!!.file(ctx, "latent.f32"))
-        if (table.size != 256) error("latent.f32 holds ${table.size} numbers, not 256")
+        if (table.size != 256) error("latent.f32 の要素数が不正です (${table.size} / 256)")
         // its own schedule depends on the picture's size (sigmas.txt holds it for 768 x 768 only)
         val own = Sampling.ideogramLevels(plan.steps, width, height).map { it.toFloat() }.toFloatArray()
         val sg = levels(plan, own, false)
@@ -293,7 +293,7 @@ object GpuEngine {
         if (g > 1f && negFeats != null) writeF32(File(work, "nctx.f32"), negFeats)
         // an edit: the small encoder (picture in [0, 1], a zero 4th channel), packed 2 x 2, in Ideogram's scale
         if (edit != null) {
-            if (edit.size != width * height) error("the picture to edit must be $width x $height")
+            if (edit.size != width * height) error("編集する画像は ${width} x ${height} にしてください")
             val enc = File(work, "enc").apply { mkdirs() }
             val pic = FloatArray(width * height * 4)
             for (i in edit.indices) { val c = edit[i]
@@ -303,7 +303,7 @@ object GpuEngine {
             run(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
                 mapOf("TUNEFILE" to File(home, "taee_f2.tune").absolutePath))
             val e = readF32(File(enc, "gpu_rgb.f32"))   // (2h, 2w, 32)
-            if (e.size != 4 * h * w * 32) error("picture encoder gave ${e.size} numbers, not ${4 * h * w * 32}")
+            if (e.size != 4 * h * w * 32) error("画像エンコーダーの出力サイズが不正です (${e.size} / ${4 * h * w * 32})")
             writeF32(File(work, "ref.f32"), flux2ToIdeogram(packFlux2(e, h, w), table))
         }
         File(work, "info.txt").writeText(if (edit != null) "$rows $h $w $h $w\n" else "$rows $h $w\n")
@@ -345,7 +345,7 @@ object GpuEngine {
     fun fiboGenerate(ctx: Context, instruction: String, seed: Long, edit: IntArray, plan: Sampling.Plan, progress: Progress,
                      loras: List<Pair<File, Float>> = emptyList(), g: Float = 1f, negative: String = ""): IntArray {
         val S = 768; val h = S / 16; val w = S / 16; val C = 128
-        if (edit.size != S * S) error("Fibo edits 768 x 768 pictures")
+        if (edit.size != S * S) error("Fiboの編集サイズは 768 x 768 です")
         val wdir = fiboDir(ctx)
         val sigmas = File(wdir, "sigmas.txt").takeIf { it.isFile }?.readText()
             ?.split(Regex("\\s+"))?.mapNotNull { it.toFloatOrNull() }?.filter { it > 0f && it <= 1f }
@@ -379,7 +379,7 @@ object GpuEngine {
         run(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
             mapOf("TUNEFILE" to File(home, "taee_f2.tune").absolutePath))
         val e = readF32(File(enc, "gpu_rgb.f32"))   // (2h, 2w, 32)
-        if (e.size != 4 * h * w * 32) error("picture encoder gave ${e.size} numbers, not ${4 * h * w * 32}")
+        if (e.size != 4 * h * w * 32) error("画像エンコーダーの出力サイズが不正です (${e.size} / ${4 * h * w * 32})")
         writeF32(File(work, "ref.f32"), packFlux2(e, h, w))
         // 3. the drawing
         val rnd = java.util.Random(seed)
@@ -463,7 +463,7 @@ object GpuEngine {
             mapOf("TUNEFILE" to File(home, "anima.tune").absolutePath) + streamBelow(ctx, 10), 10, { progress.onStep(0, steps) }, onLine)
         // patches -> (2hp, 2wp, 16), channels innermost, for the small decoder
         val z = readF32(File(work, "draw.f32"))
-        if (z.size != hp * wp * 68) error("graphics-chip engine gave ${z.size} numbers, not ${hp * wp * 68}")
+        if (z.size != hp * wp * 68) error("グラフィックスチップエンジンの出力サイズが不正です (${z.size} / ${hp * wp * 68})")
         val l2 = FloatArray(4 * hp * wp * 16)
         for (y in 0 until 2 * hp) for (xx in 0 until 2 * wp) for (c in 0 until 16)
             l2[(y * 2 * wp + xx) * 16 + c] = z[((y / 2) * wp + xx / 2) * 68 + c * 4 + (y % 2) * 2 + xx % 2]
@@ -473,7 +473,7 @@ object GpuEngine {
         run(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
             mapOf("TUNEFILE" to File(home, "tae_w21.tune").absolutePath))
         val rgb = readF32(File(dec, "gpu_rgb.f32"))
-        if (rgb.size != width * height * 3) error("picture decoder gave ${rgb.size} numbers, not ${width * height * 3}")
+        if (rgb.size != width * height * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${width * height * 3})")
         cleanUp(ctx, work)
         fun px(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
         return IntArray(width * height) { k -> (0xFF shl 24) or (px(rgb[3 * k]) shl 16) or (px(rgb[3 * k + 1]) shl 8) or px(rgb[3 * k + 2]) }
@@ -532,7 +532,7 @@ object GpuEngine {
                       progress: Progress, loras: List<Pair<File, Float>> = emptyList(), g: Float = 1f,
                       negIds: IntArray? = null): IntArray {
         val h = height / 16; val w = width / 16; val Li = h * w; val C = 128
-        if (edit != null && edit.size != width * height) error("the picture to edit has the wrong size")
+        if (edit != null && edit.size != width * height) error("編集する画像のサイズが不正です")
         val wdir = kleinDir(ctx)
         val steps = plan.steps
         progress.onStep(0, steps)
@@ -562,7 +562,7 @@ object GpuEngine {
             run(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
                 mapOf("TUNEFILE" to File(home, "taee_f2.tune").absolutePath))
             val e = readF32(File(enc, "gpu_rgb.f32"))   // (2h, 2w, 32)
-            if (e.size != 4 * Li * 32) error("picture encoder gave ${e.size} numbers, not ${4 * Li * 32}")
+            if (e.size != 4 * Li * 32) error("画像エンコーダーの出力サイズが不正です (${e.size} / ${4 * Li * 32})")
             val ref = FloatArray(Li * C)
             for (y in 0 until h) for (x in 0 until w) for (c in 0 until 32) for (i in 0 until 2) for (j in 0 until 2)
                 ref[((y * w + x) * 32 + c) * 4 + i * 2 + j] = e[((2 * y + i) * (2 * w) + 2 * x + j) * 32 + c]
@@ -634,7 +634,7 @@ object GpuEngine {
         val wdir = kreaDir(ctx)
         progress.onStep(0, steps)
         val Lt = ids.size - KREA_DROP
-        if (Lt < 1 || ids.size > 512) error("prompt is not in Krea's template, or too long")
+        if (Lt < 1 || ids.size > 512) error("プロンプトがKreaの形式に合わないか長すぎます")
         val Lp = (Ni + Lt + 7) / 8 * 8 - Ni - Lt
         val work = File(ctx.cacheDir, "ugpu_krea").apply { deleteRecursively(); mkdirs() }
         val home = home(ctx)
@@ -646,13 +646,13 @@ object GpuEngine {
             File(d, "ids.i32").writeBytes(ib.array())
             runProgram(ctx, "libtexttaps.so", listOf(File(wdir, "krea_reader.gguf").absolutePath,
                 File(d, "ids.i32").absolutePath, d.absolutePath, threads, "krea", KREA_DROP.toString()), emptyMap())
-            if (File(d, "ctx.f32").length() != (ids.size - KREA_DROP) * 12L * 2560 * 4) error("prompt reader gave the wrong number of rows")
+            if (File(d, "ctx.f32").length() != (ids.size - KREA_DROP) * 12L * 2560 * 4) error("プロンプトリーダーの行数が不正です")
         }
         read(work, ids)
         // guidance: the engine makes room for a longer negative prompt itself
         val guided = g > 1f && negIds != null
         if (guided) {
-            if (negIds!!.size - KREA_DROP < 1 || negIds.size > 512) error("negative prompt is not in Krea's template, or too long")
+            if (negIds!!.size - KREA_DROP < 1 || negIds.size > 512) error("ネガティブプロンプトがKreaの形式に合わないか長すぎます")
             readNegative(work) { nd -> read(nd, negIds) }
         }
         // 2. noise (16 x h x w, the model's latent space) and the fixed schedule
@@ -669,12 +669,12 @@ object GpuEngine {
             step.find(l)?.let { progress.onStep(it.groupValues[1].toInt() + 1, steps) }
         }
         val dec = File(work, "dec").apply { mkdirs() }
-        if (!File(work, "draw.f32").renameTo(File(dec, "lat.f32"))) error("graphics-chip engine gave no picture")
+        if (!File(work, "draw.f32").renameTo(File(dec, "lat.f32"))) error("グラフィックスチップエンジンが画像を出力しませんでした")
         File(dec, "info.txt").writeText("$lh $lw\n")
         run(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
             mapOf("TUNEFILE" to File(home, "tae_w21.tune").absolutePath))
         val rgb = readF32(File(dec, "gpu_rgb.f32"))
-        if (rgb.size != width * height * 3) error("picture decoder gave ${rgb.size} numbers, not ${width * height * 3}")
+        if (rgb.size != width * height * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${width * height * 3})")
         cleanUp(ctx, work)
         fun px(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
         return IntArray(width * height) { k ->
@@ -710,13 +710,13 @@ object GpuEngine {
         // the user turn starts at the second <|im_start|>
         fun userStart(ids: IntArray): Int { var seen = 0; for (i in ids.indices) if (ids[i] == 151644 && ++seen == 2) return i; return -1 }
         val s0 = userStart(ids)
-        if (s0 < 0) error("prompt is not in the chat template")
+        if (s0 < 0) error("プロンプトがチャットテンプレートに合いません")
         val nc = ids.size - s0
-        if (nc > QWEN_ROWS) error("prompt longer than ${QWEN_ROWS - 6} words")
+        if (nc > QWEN_ROWS) error("プロンプトが ${QWEN_ROWS - 6} 語を超えています")
         val guided = g > 1f && negIds != null
         val s0n = if (guided) userStart(negIds!!) else 0
-        if (s0n < 0) error("negative prompt is not in the chat template")
-        if (guided && negIds!!.size - s0n > QWEN_ROWS) error("negative prompt longer than ${QWEN_ROWS - 6} words")
+        if (s0n < 0) error("ネガティブプロンプトがチャットテンプレートに合いません")
+        if (guided && negIds!!.size - s0n > QWEN_ROWS) error("ネガティブプロンプトが ${QWEN_ROWS - 6} 語を超えています")
         val work = File(ctx.cacheDir, "ugpu_qwen").apply { deleteRecursively(); mkdirs() }
         val home = home(ctx)
         // 1. the reader
@@ -729,7 +729,7 @@ object GpuEngine {
             runProgram(ctx, "libtexttaps.so", listOf(File(wdir, "qimg_reader.gguf").absolutePath,
                 File(d, "ids.i32").absolutePath, d.absolutePath, threads, "qimg"), emptyMap())
             val hid = readF32(File(d, "hidden.f32"))
-            if (hid.size != ids.size * D) error("prompt reader gave ${hid.size} numbers, not ${ids.size * D}")
+            if (hid.size != ids.size * D) error("プロンプトリーダーの出力サイズが不正です (${hid.size} / ${ids.size * D})")
             val c = FloatArray(QWEN_ROWS * D)
             System.arraycopy(hid, s0 * D, c, 0, (ids.size - s0) * D)
             writeF32(out, c)
@@ -754,14 +754,14 @@ object GpuEngine {
             step.find(l)?.let { progress.onStep(it.groupValues[1].toInt() + 1, steps) }
         }
         val z = readF32(File(work, "draw.f32"))
-        if (z.size != Ni * C) error("graphics-chip engine gave ${z.size} numbers, not ${Ni * C}")
+        if (z.size != Ni * C) error("グラフィックスチップエンジンの出力サイズが不正です (${z.size} / ${Ni * C})")
         val dec = File(work, "dec").apply { mkdirs() }
         File(work, "draw.f32").renameTo(File(dec, "lat.f32"))   // rows (y, x, 64) are the decoder's input as they are
         File(dec, "info.txt").writeText("$h $w\n")
         run(ctx, listOf(File(wdir, "tae_qwen.gguf").absolutePath, dec.absolutePath),
             mapOf("TUNEFILE" to File(home, "tae_qwen.tune").absolutePath))
         val rgb = readF32(File(dec, "gpu_rgb.f32"))
-        if (rgb.size != width * height * 3) error("picture decoder gave ${rgb.size} numbers, not ${width * height * 3}")
+        if (rgb.size != width * height * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${width * height * 3})")
         cleanUp(ctx, work)
         fun px(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
         return IntArray(width * height) { k ->
@@ -800,7 +800,7 @@ object GpuEngine {
     fun wanGenerate(ctx: Context, rows: FloatArray, start: IntArray, seed: Long, plan: Sampling.Plan, progress: Progress,
                     loras: List<Pair<File, Float>> = emptyList(), g: Float = 1f, negRows: FloatArray? = null): List<IntArray> {
         val W = 768; val H = 768; val D = 4096
-        if (start.size != W * H) error("the start picture must be 768 x 768")
+        if (start.size != W * H) error("開始画像は 768 x 768 にしてください")
         val FR = wanFrames(ctx); val T = (FR - 1) / 4 + 1
         val hl = H / 16; val wl = W / 16; val Hp = hl / 2; val Wp = wl / 2; val L = T * Hp * Wp
         val sg = levels(plan, WAN_SIGMAS, true)
@@ -822,7 +822,7 @@ object GpuEngine {
         File(enc, "info.txt").writeText("$h2 $w2\n")
         run(ctx, listOf(File(wdir, "wanenc.gguf").absolutePath, enc.absolutePath), mapOf("TUNEFILE" to File(home, "wanenc.tune").absolutePath))
         val mu = readF32(File(enc, "gpu_rgb.f32"))
-        if (mu.size != hl * wl * 48) error("start-picture encoder gave ${mu.size} numbers, not ${hl * wl * 48}")
+        if (mu.size != hl * wl * 48) error("開始画像エンコーダーの出力サイズが不正です (${mu.size} / ${hl * wl * 48})")
         // 2. its frame as the model's patches (hp, wp) x [c][dy][dx], rescaled
         val first = FloatArray(Hp * Wp * 192)
         for (hp in 0 until Hp) for (wp in 0 until Wp) for (c in 0 until 48) for (dy in 0 until 2) for (dx in 0 until 2)
@@ -866,7 +866,7 @@ object GpuEngine {
             step.find(l)?.let { progress.onStep(it.groupValues[1].toInt() + 1, steps) }
         }
         val z = readF32(File(work, "draw.f32"))
-        if (z.size != L * 192) error("graphics-chip engine gave ${z.size} numbers, not ${L * 192}")
+        if (z.size != L * 192) error("グラフィックスチップエンジンの出力サイズが不正です (${z.size} / ${L * 192})")
         val dec = File(work, "dec").apply { mkdirs() }
         val lat = FloatArray(T * hl * wl * 48)
         for (t in 0 until T) for (hp in 0 until Hp) for (wp in 0 until Wp) for (ch in 0 until 48) for (dy in 0 until 2) for (dx in 0 until 2)
@@ -878,7 +878,7 @@ object GpuEngine {
         // one frame at a time: the whole 49-frame clip as floats is 347 MB, more than the app's memory allowance
         val NP = W * H
         val out = File(dec, "gpu_rgb.f32")
-        if (out.length() != FR.toLong() * NP * 3 * 4) error("clip decoder gave ${out.length() / 4} numbers, not ${FR.toLong() * NP * 3}")
+        if (out.length() != FR.toLong() * NP * 3 * 4) error("動画デコーダーの出力サイズが不正です (${out.length() / 4} / ${FR.toLong() * NP * 3})")
         fun px(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
         val frames = ArrayList<IntArray>(FR)
         java.io.RandomAccessFile(out, "r").use { raf ->
@@ -887,7 +887,7 @@ object GpuEngine {
             for (f in 0 until FR) {
                 buf.clear()
                 val at = f.toLong() * NP * 3 * 4
-                while (buf.hasRemaining()) if (raf.channel.read(buf, at + buf.position()) < 0) error("clip decoder output ended early")
+                while (buf.hasRemaining()) if (raf.channel.read(buf, at + buf.position()) < 0) error("動画デコーダーの出力が途中で終了しました")
                 frames.add(IntArray(NP) { k -> val o = k * 3
                     (0xFF shl 24) or (px(fl.get(o)) shl 16) or (px(fl.get(o + 1)) shl 8) or px(fl.get(o + 2)) })
             }

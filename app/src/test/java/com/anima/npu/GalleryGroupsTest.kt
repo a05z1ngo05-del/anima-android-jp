@@ -28,20 +28,20 @@ class GalleryGroupsTest {
     }
 
     @Test fun labels() {
-        assertEquals("Today", dayLabel(at(24, 0), now, zone))
-        assertEquals("Yesterday", dayLabel(at(23, 23), now, zone))
-        assertEquals("21 Nov", dayLabel(at(21, 12), now, zone))
-        assertEquals("3 Dec 2025", dayLabel(at(3, 12, 2025, 12), now, zone))
+        assertEquals("今日", dayLabel(at(24, 0), now, zone))
+        assertEquals("昨日", dayLabel(at(23, 23), now, zone))
+        assertEquals("11/21", dayLabel(at(21, 12), now, zone))
+        assertEquals("2025/12/3", dayLabel(at(3, 12, 2025, 12), now, zone))
     }
 
     @Test fun groupsKeepOrder() {
         val items = listOf(at(24, 9), at(24, 1), at(23, 5), at(21, 5))
         val g = groupByDay(items, { it }, now, zone)
-        assertEquals(listOf("Today", "Yesterday", "21 Nov"), g.map { it.first })
+        assertEquals(listOf("今日", "昨日", "11/21"), g.map { it.first })
         assertEquals(listOf(at(24, 9), at(24, 1)), g[0].second)
     }
 
-    @Test fun unknownDateIsEarlier() = assertEquals("Earlier", dayLabel(0, now, zone))
+    @Test fun unknownDateIsEarlier() = assertEquals("それ以前", dayLabel(0, now, zone))
 
     @Test fun emptyGivesNoGroups() = assertEquals(0, groupByDay(emptyList<Long>(), { it }, now, zone).size)
 }

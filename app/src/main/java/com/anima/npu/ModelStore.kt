@@ -107,7 +107,7 @@ class ModelStore(
             var u = url
             repeat(maxHops + 1) {
                 val left = (end - System.nanoTime()) / 1_000_000
-                if (left <= 0) error("no answer from the server within ${totalMs / 1000} s")
+                if (left <= 0) error("${totalMs / 1000} 秒以内にサーバーから応答がありませんでした")
                 val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
                 // closing the connection from another thread is what stops a connect or read in progress
                 val cut = deadlines.schedule({ late.set(true); c.disconnect() }, left, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -117,24 +117,24 @@ class ModelStore(
                     val code = c.responseCode
                     val loc = c.getHeaderField("Location")
                     if (code in 300..399 && loc != null) { u = java.net.URI(u).resolve(loc).toString(); return@repeat }
-                    if (code != 200) error("the server answered $code for $u")
+                    if (code != 200) error("サーバー応答エラー ${code}: ${u}")
                     val out = java.io.ByteArrayOutputStream()
                     c.inputStream.use { s ->
                         val buf = ByteArray(64 shl 10)
                         while (true) {
                             val n = s.read(buf); if (n < 0) break
                             out.write(buf, 0, n)
-                            if (out.size() > maxBytes) error("the list at $u is larger than expected")
-                            if (System.nanoTime() > end) error("no answer from the server within ${totalMs / 1000} s")
+                            if (out.size() > maxBytes) error("${u} の一覧が想定より大きすぎます")
+                            if (System.nanoTime() > end) error("${totalMs / 1000} 秒以内にサーバーから応答がありませんでした")
                         }
                     }
                     return out.toString("UTF-8")
                 } catch (e: Exception) {
-                    if (late.get()) error("no answer from the server within ${totalMs / 1000} s")
+                    if (late.get()) error("${totalMs / 1000} 秒以内にサーバーから応答がありませんでした")
                     throw e
                 } finally { cut.cancel(false); c.disconnect() }
             }
-            error("too many redirects from $url")
+            error("${url} からのリダイレクトが多すぎます")
         }
 
         private const val HF = "https://huggingface.co/sebekblessing"
@@ -142,7 +142,7 @@ class ModelStore(
         private const val CHAT = "$HF/anima-chat-models/resolve/main"
         val ANIMA = ModelStore(
             "anima", "Anima",
-            "Anima is licensed for non-commercial use (CircleStone Labs Non-Commercial License). Pictures you make may be used for anything.",
+            "Animaは非商用ライセンス（CircleStone Labs Non-Commercial License）です。生成した画像は自由に使用できます。",
             // multi-size + guide set; manifest.json stays for older app builds
             "$HF/anima-qnn-8elite/resolve/main/manifest2.json", "$HF/anima-qnn-8elite-gen5/resolve/main/manifest2.json", "",
             // manifest2: the drawing file in scale blocks of 256 (the Vulkan engine's fast layout); manifest.json keeps
@@ -151,53 +151,52 @@ class ModelStore(
             gen3Url = "$HF/anima-qnn-8gen3/resolve/main/manifest2.json", gen2Url = "$HF/anima-qnn-8gen2/resolve/main/manifest2.json")
         val KLEIN = ModelStore(
             "klein", "FLUX.2 klein 4B",
-            "FLUX.2 [klein] 4B is released by Black Forest Labs under the Apache 2.0 licence.",
+            "FLUX.2 [klein] 4B はBlack Forest LabsがApache 2.0ライセンスで公開しています。",
             // Gen 5: manifest3 lists the LoRA-only parts (files/lora/), which only this app can draw; older apps keep reading manifest.json
             "$HF/klein-4b-qnn-8elite/resolve/main/manifest.json", "$HF/klein-4b-qnn-8elite-gen5/resolve/main/manifest3.json", "klein/",
             "$HF/klein-4b-gpu/resolve/main/manifest2.json")   // manifest2: the Vulkan layout (256-input blocks), as Anima
         val KREA = ModelStore(
             "krea", "Krea 2 Turbo",
-            "Krea 2 is released by Krea under the Krea 2 Community License.",
+            "Krea 2 はKreaがKrea 2 Community Licenseで公開しています。",
             "$HF/krea-2-turbo-qnn-8elite/resolve/main/manifest.json", "$HF/krea-2-turbo-qnn-8elite-gen5/resolve/main/manifest.json", "krea/",
             "$HF/krea-2-turbo-gpu/resolve/main/manifest.json")
         val QWEN = ModelStore(
             "qwen", "Qwen-Image 2.1",
-            "Qwen-Image 2.1 is released under the Qwen Research License: non-commercial use only. Built with Qwen.",
+            "Qwen-Image 2.1 はQwen Research License（非商用のみ）で公開されています。Built with Qwen.",
             "$HF/qwen-image-2.1-qnn-8elite/resolve/main/manifest.json", "$HF/qwen-image-2.1-qnn-8elite-gen5/resolve/main/manifest.json", "qwen/",
             "$HF/qwen-image-2.1-gpu/resolve/main/manifest2.json")
         val FIBO = ModelStore(
-            "fibo", "Fibo 2.0 edit",
-            "Fibo 2.0 is released by Bria under CC BY-NC 4.0: non-commercial use only.",
+            "fibo", "Fibo 2.0 編集",
+            "Fibo 2.0 はBriaがCC BY-NC 4.0（非商用のみ）で公開しています。",
             "$HF/fibo-qnn-8elite/resolve/main/manifest.json", "$HF/fibo-qnn-8elite-gen5/resolve/main/manifest.json", "fibo/",
             "$HF/fibo-gpu/resolve/main/manifest2.json")
         val MOSS = ModelStore(
             "moss", "MOSS-Image",
-            "MOSS-Image and its 8-step add-on are released under the Apache 2.0 licence.",
+            "MOSS-Image と8ステップアドオンはApache 2.0ライセンスで公開されています。",
             "$HF/moss-qnn-8elite/resolve/main/manifest.json", "$HF/moss-qnn-8elite-gen5/resolve/main/manifest.json", "moss/",
             "$HF/moss-gpu/resolve/main/manifest2.json")   // manifest2: the Vulkan layout (256-input blocks), as Anima
         val MOSS_BASE = ModelStore(
             "moss-base", "MOSS Base",
-            "MOSS-Image Base is released under the Apache 2.0 licence.",
+            "MOSS-Image Base はApache 2.0ライセンスで公開されています。",
             "$HF/moss-base-qnn-8elite/resolve/main/manifest.json", "$HF/moss-base-qnn-8elite-gen5/resolve/main/manifest.json", "moss-base/",
             "$HF/moss-base-gpu/resolve/main/manifest2.json")   // the same engine and layout as MOSS-Image's
         val IDEOGRAM = ModelStore(
             "ideogram", "Ideogram 4.6",
-            "Ideogram 4.6 dev is released by Ideogram under the Ideogram Model License: non-commercial use only.",
+            "Ideogram 4.6 dev はIdeogramがIdeogram Model License（非商用のみ）で公開しています。",
             "$HF/ideogram-4.6-qnn-8elite/resolve/main/manifest.json", "$HF/ideogram-4.6-qnn-8elite-gen5/resolve/main/manifest.json", "ideogram/",
             "$HF/ideogram-4.6-gpu/resolve/main/manifest2.json")   // 4-bit, the Vulkan layout; the reader is the AI-chip download's
         val WAN = ModelStore(
-            "wan", "Wan 2.2 clips",
-            "Wan 2.2 (Alibaba), its LightTAE decoder and the umT5 prompt reader are released under the Apache 2.0 " +
-                "licence. The Turbo version's page names no licence.",
+            "wan", "Wan 2.2 動画",
+            "Wan 2.2（Alibaba）、LightTAEデコーダー、umT5プロンプトリーダーはApache 2.0ライセンスで公開されています。Turbo版のライセンスは記載なし。",
             "$HF/wan22-qnn-8elite/resolve/main/manifest.json", "$HF/wan22-qnn-8elite-gen5/resolve/main/manifest.json", "wan/",
             "$HF/wan22-gpu/resolve/main/manifest2.json")
         val LING = ModelStore(
-            "ling", "Ling-3.0-tiny (chat)",
-            "Ling-3.0-tiny is released by inclusionAI under the MIT licence.",
+            "ling", "Ling-3.0-tiny（チャット）",
+            "Ling-3.0-tiny はinclusionAIがMITライセンスで公開しています。",
             "$CHAT/ling/manifest.json", "$CHAT/ling/manifest.json", "ling/", sameFilesOnGpu = true)
         val SMALLCHAT = ModelStore(
-            "smallchat", "Qwen3.5 0.8B (small chat)",
-            "Qwen3.5 0.8B is released by the Qwen team (Alibaba) under the Apache 2.0 licence.",
+            "smallchat", "Qwen3.5 0.8B（小型チャット）",
+            "Qwen3.5 0.8B はQwenチーム（Alibaba）がApache 2.0ライセンスで公開しています。",
             "$CHAT/smallchat/manifest.json", "$CHAT/smallchat/manifest.json", "smallchat/", sameFilesOnGpu = true)
         val ALL = listOf(ANIMA, KLEIN, KREA, QWEN, FIBO, MOSS, MOSS_BASE, IDEOGRAM, WAN, LING, SMALLCHAT)
         /** The picture models, for the Create screen's picker. */
@@ -381,8 +380,8 @@ class ModelStore(
     private suspend fun waitFor(ctx: Context, ids: List<Long>, onBytes: (Long) -> Unit) {
         while (true) {
             val q = query(ctx, ids)
-            if (q.size < ids.size) error("download cancelled")
-            q.values.firstOrNull { it.second == DownloadManager.STATUS_FAILED }?.let { error("a download failed — check the connection and try again") }
+            if (q.size < ids.size) error("ダウンロードがキャンセルされました")
+            q.values.firstOrNull { it.second == DownloadManager.STATUS_FAILED }?.let { error("ダウンロードに失敗しました。接続を確認して再試行してください") }
             onBytes(q.values.sumOf { it.first })
             if (q.values.all { it.second == DownloadManager.STATUS_SUCCESSFUL }) return
             delay(500)
@@ -397,7 +396,7 @@ class ModelStore(
      */
     suspend fun fetchManifest(ctx: Context): Manifest {
         val dir = modelDir(ctx).apply { mkdirs() }
-        val url = manifestUrl ?: error("$title is not available for ${Chip.label}")
+        val url = manifestUrl ?: error("${title} は ${Chip.label} では利用できません")
         // strays from older app builds, which fetched the list through the download service
         dir.listFiles()?.filter { Regex("manifest\\.json(-\\d+)?\\.part").matches(it.name) }?.forEach { it.delete() }
         val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { fetchSmall(Mirror.rewrite(ctx, url)) }
@@ -450,17 +449,17 @@ class ModelStore(
                 ?: enqueue(ctx, url, f.name + ".part", "$title: ${f.name}")
         }
         try {
-            waitFor(ctx, ids) { progress(it, total, "Downloading") }
+            waitFor(ctx, ids) { progress(it, total, "ダウンロード中") }
         } catch (e: Exception) {
             dm(ctx).remove(*ids.toLongArray())
             throw e
         }
         for ((i, f) in need.withIndex()) {
-            progress(total, total, "Checking ${i + 1} of ${need.size}")
+            progress(total, total, "${i + 1} / ${need.size} を確認中")
             val part = File(dir, f.name + ".part")
             if (part.length() != f.size || sha256(part) != f.sha256) {
                 part.delete()
-                error("${f.name} arrived damaged — please download again")
+                error("${f.name} が破損しています。再ダウンロードしてください")
             }
         }
         variantFile(ctx).delete()  // half-switched state must not look installed

@@ -18,7 +18,7 @@ object Drawer {
      *  cleared when there are none. */
     private fun npuModelLoras(ctx: Context, model: String, loras: List<Pair<File, Float>>, drawDir: File? = null) {
         if (loras.none { it.second != 0f }) { modelSlotsCache = null; Engine.setModelLoras(null, null); return }
-        val spec = LoraModels.byId(model) ?: error("$model can't use LoRAs")
+        val spec = LoraModels.byId(model) ?: error("${model} はLoRAに対応していません")
         // the folder of the drawing files (Qwen's Noct Q keeps its own beside Qwen's)
         val dir = drawDir ?: ModelStore.byId(model).modelDir(ctx)
         val lay = Lora.npuLayout(dir) ?: error(Loras.refusal(model, false)!!)
@@ -29,7 +29,7 @@ object Drawer {
         val (pieces, bufs) = modelSlotsCache?.takeIf { it.first == key }?.second ?: try {
             modelSlotsCache = null   // let the old buffers go before making new ones
             Lora.packNpuLayout(loras.map { (f, st) -> Lora.scan(f, spec) to st.toDouble() }, lay, spec, File(ctx.cacheDir, "lora_slots.bin")).also { modelSlotsCache = key to it }
-        } catch (e: IllegalArgumentException) { error(e.message ?: "This LoRA does not fit ${spec.title}") }
+        } catch (e: IllegalArgumentException) { error(e.message ?: "このLoRAは ${spec.title} に対応していません") }
         android.util.Log.i("anima", "$model LoRA slots ready in ${System.currentTimeMillis() - t0} ms (${pieces.size} pieces)")
         Engine.setModelLoras(pieces, bufs)?.let { error(it) }
     }
@@ -52,14 +52,14 @@ object Drawer {
             "upscale" -> null
             else -> if (GpuEngine.useForAnima(ctx)) null else Engines.ensureAnima()
         }
-        if (err != null) error("Could not start: $err")
+        if (err != null) error("開始できませんでした: ${err}")
         // Klein: 512 with the 8 Elite AI-chip build, 768 on Gen 5 and on the graphics chip (see kleinTier)
         val (w, h) = jobSize(ctx, j.model, j.tier, j.shape)
         val src = j.sourceFile?.let { BitmapFactory.decodeFile(File(Queue.dir(ctx), it).absolutePath) }
         // steps, sampler and noise levels: the model's own unless the job chose others
         val plan = DrawSettings.plan(ctx, j, w, h)
         if (plan.sigmas != null && DrawSettings.fixedSteps(ctx, j.model))
-            error("This Krea download only has its own 8 steps: update Krea on the models page to change steps or the schedule")
+            error("このKreaは8ステップ固定です。ステップ数やスケジュールを変更するにはモデル管理でKreaを更新してください")
         // just before an AI-chip drawing; a Stop pressed while the prompt was read ends it here
         val ai = { DrawStop.check(); Engine.setSampling(plan.sampler, plan.sigmas, plan.erFirst) }
         // the job's guidance for a model that reads its negative prompt as token ids, just before its drawing
@@ -70,14 +70,14 @@ object Drawer {
         val p = Progress { i, n -> progress(i, n) }
         val t0 = System.currentTimeMillis()
         if (j.model == "upscale") {   // the source picture 4x bigger, saved as a new picture
-            val s = src ?: error("Nothing to upscale: the picture is missing")
+            val s = src ?: error("拡大する画像が見つかりません")
             val t = System.currentTimeMillis()
             val big = Upscaler.upscale(ctx, s)
             val ms = System.currentTimeMillis() - t
             return@withContext Result(big, Gallery.save(ctx, big, j.prompt, j.seed, 0, ms, kind = "edit"), ms)
         }
         if (j.model == "wan") {
-            val e = src?.let { guidePixels(it, w, h) } ?: error("Wan makes a clip from a picture: choose a picture to animate")
+            val e = src?.let { guidePixels(it, w, h) } ?: error("Wanは画像から動画を作ります。動かす画像を選んでください")
             val rgb = ByteArray(w * h * 3)
             for (i in e.indices) { val c = e[i]; rgb[3 * i] = (c shr 16).toByte(); rgb[3 * i + 1] = (c shr 8).toByte(); rgb[3 * i + 2] = c.toByte() }
             val gpu = GpuEngine.useForWan(ctx)
@@ -134,14 +134,14 @@ object Drawer {
                     ?.let { px -> if (e != null) Snapback.apply(px, e, w, h) else px }
             }
             "fibo" -> {
-                val e = src?.let { guidePixels(it, w, h) } ?: error("Fibo only edits pictures: choose a picture to edit")
+                val e = src?.let { guidePixels(it, w, h) } ?: error("Fiboは画像編集専用です。編集する画像を選んでください")
                 if (GpuEngine.useForFibo(ctx)) {
                     Engines.release()   // whatever the AI chip still holds: the graphics chip needs the memory
                     GpuEngine.fiboGenerate(ctx, j.prompt, j.seed, e, plan, p, loras, resolvedGuidance(j.model, j.guidance), j.negative)
                 } else { ai(); npuModelLoras(ctx, "fibo", loras); guide(j) { QwenImageTokens.encodeFibo(it) }; Engine.fiboGenerate(QwenImageTokens.encodeFibo(j.prompt), j.seed, e, p) }
             }
             "qwen" -> if (GpuEngine.useForQwen(ctx)) {
-                if (src != null) error("Editing with Qwen-Image needs the AI-chip version: the graphics-chip version only draws from text")
+                if (src != null) error("Qwen-Imageでの編集にはAIチップ版が必要です。グラフィックスチップ版はテキスト生成のみです")
                 Engines.release()   // whatever the AI chip still holds: the graphics chip needs the memory
                 QwenImageTokens.init(GpuEngine.qwenDir(ctx))   // the graphics download carries its own word list
                 val g = resolvedGuidance(j.model, j.guidance)
@@ -163,7 +163,7 @@ object Drawer {
                     g, if (g > 1f) KleinTokens.encode(j.negative.trim()) else null)
             } else { ai(); npuModelLoras(ctx, "klein", loras); guide(j) { KleinTokens.encode(it) }; Engine.kleinGenerate(KleinTokens.encode(j.prompt), j.seed, plan.steps, w, h, src?.let { guidePixels(it, w, h) }, p) }
             "krea" -> {
-                if (src != null) error("Krea only draws from text: clear the picture to edit")
+                if (src != null) error("Kreaはテキスト生成のみです。編集用の画像を解除してください")
                 if (GpuEngine.useForKrea(ctx)) {
                     Engines.release()   // whatever the AI chip still holds: the graphics chip needs the memory
                     KreaTokens.init(GpuEngine.kreaDir(ctx))   // the graphics download carries its own word list
@@ -173,7 +173,7 @@ object Drawer {
                 } else { ai(); npuModelLoras(ctx, "krea", loras); guide(j) { KreaTokens.encode(it) }; Engine.kreaGenerate(KreaTokens.encode(j.prompt), j.seed, w, h, p) }
             }
             else -> if (GpuEngine.useForAnima(ctx)) {
-                if (src != null) error("Guide pictures need Anima on the AI chip")
+                if (src != null) error("ガイド画像にはAIチップ版のAnimaが必要です")
                 Engines.release()   // whatever the AI chip still holds: the graphics chip needs the memory
                 Tokens.init(GpuEngine.animaDir(ctx))   // the graphics download carries its own word lists
                 val t = Tokens.encode(j.prompt)
@@ -193,7 +193,7 @@ object Drawer {
                         npuSlotsCache = null   // let the old buffers go before making new ones
                         Lora.packNpu(loras.map { (f, st) -> Lora.scan(f, LoraModels.ANIMA) to st.toDouble() }, sl)
                             .also { npuSlotsCache = key to it }
-                    } catch (e: IllegalArgumentException) { error(e.message ?: "This LoRA does not fit Anima") }
+                    } catch (e: IllegalArgumentException) { error(e.message ?: "このLoRAはAnimaに対応していません") }
                 }
                 if (slots == null) npuSlotsCache = null
                 if (slots != null) android.util.Log.i("anima", "LoRA slots ready in ${System.currentTimeMillis() - tPack} ms")

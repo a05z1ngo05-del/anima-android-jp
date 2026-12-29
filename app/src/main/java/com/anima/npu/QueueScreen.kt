@@ -1,8 +1,12 @@
 package com.anima.npu
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateMapOf
@@ -73,21 +79,21 @@ fun enqueueFromCreate(ctx: Context, s: CreateState): Job {
 }
 
 internal fun stateText(j: Job, progress: Pair<String, String>): String = when (j.state) {
-    JobState.WAITING -> "Waiting"
-    JobState.DRAWING -> "Drawing" + (if (progress.first == j.id && progress.second.isNotEmpty()) ": ${progress.second}" else "")
-    JobState.DONE -> "Done in %.0f s".format(j.ms / 1000.0)
-    JobState.FAILED -> j.error?.trim()?.takeIf { it.isNotEmpty() }?.let { "Failed · $it" } ?: "Failed"
-    JobState.CANCELLED -> "Cancelled"
+    JobState.WAITING -> "待機中"
+    JobState.DRAWING -> "生成中" + (if (progress.first == j.id && progress.second.isNotEmpty()) ": ${progress.second}" else "")
+    JobState.DONE -> "%.0f 秒で完了".format(j.ms / 1000.0)
+    JobState.FAILED -> j.error?.trim()?.takeIf { it.isNotEmpty() }?.let { "失敗 · ${it}" } ?: "失敗"
+    JobState.CANCELLED -> "キャンセル済み"
 }
 
 internal fun modelName(j: Job) = when (j.model) {
     "qwen" -> if (j.qwenDrawing == "noctq") "Noct Q" else "Qwen-Image"
-    "fibo" -> "Fibo edit"
+    "fibo" -> "Fibo 編集"
     "moss" -> "MOSS"
     "moss-base" -> "MOSS Base"
     "ideogram" -> "Ideogram"
-    "wan" -> "Wan clip"
-    "upscale" -> "Upscale"
+    "wan" -> "Wan 動画"
+    "upscale" -> "拡大"
     "klein" -> "Klein"
     "krea" -> "Krea"
     else -> "Anima"
@@ -98,11 +104,11 @@ internal const val QUEUE_PAGE = 30
 
 /** The "Show more" button's text, or null when every job is already shown. */
 internal fun moreLabel(total: Int, shown: Int): String? =
-    (total - shown).takeIf { it > 0 }?.let { "Show ${minOf(it, QUEUE_PAGE)} more" }
+    (total - shown).takeIf { it > 0 }?.let { "さらに ${minOf(it, QUEUE_PAGE)} 件表示" }
 
 /** A drawing picture's one line in chat: the progress alone ("Step 4 of 8"), the spinner beside it says it is drawing. */
 internal fun drawingLine(progress: String): String =
-    progress.trim().replaceFirstChar { it.uppercase() }.ifEmpty { "Drawing…" }
+    progress.trim().replaceFirstChar { it.uppercase() }.ifEmpty { "生成中…" }
 
 /** Every job, newest first: cancel what is waiting, retry what failed, open what is done. */
 @Composable
@@ -140,28 +146,53 @@ fun QueueScreen(onOpen: (Gallery.Entry) -> Unit, onBack: () -> Unit) {
         }
     }
     @Composable fun JobRow(j: Job, last: Boolean) = PaperRow(divider = !last) {
+        // a failed job's error is often long: tapping the row (or "エラーを表示") opens it in full below
+        val error = if (j.state == JobState.FAILED) j.error?.trim()?.takeIf { it.isNotEmpty() } else null
+        var expanded by remember(j.id) { mutableStateOf(false) }
+        var copied by remember(j.id) { mutableStateOf(false) }
         if (j.state != JobState.WAITING) Thumb(j)
         Column(Modifier.weight(1f)) {
             Text(j.prompt.lineSequence().first(), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${modelName(j)} · ${stateText(j, progress)}", fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                color = if (j.state == JobState.FAILED) p.bad else p.muted)
+            Text(if (expanded && error != null) "${modelName(j)} · 失敗" else "${modelName(j)} · ${stateText(j, progress)}",
+                fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                color = if (j.state == JobState.FAILED) p.bad else p.muted,
+                modifier = if (error != null) Modifier.clickable { expanded = !expanded } else Modifier)
+            if (error != null) {
+                TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
+                    Text(if (expanded) "エラーを隠す" else "エラーを表示", fontSize = 12.sp, color = p.bad)
+                }
+                if (expanded) {
+                    // selectable, and capped with its own scroll so a very long error cannot take over the page
+                    SelectionContainer {
+                        Text(error, fontSize = 12.sp, color = p.bad,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()))
+                    }
+                    TextButton(onClick = {
+                        (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+                            .setPrimaryClip(ClipData.newPlainText("error", error))
+                        copied = true
+                    }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
+                        Text(if (copied) "コピーしました" else "エラーをコピー", fontSize = 12.sp, color = p.bad)
+                    }
+                }
+            }
         }
         when (j.state) {
             JobState.WAITING -> TextButton(onClick = { Queue.store.update(j.id) { it.copy(state = JobState.CANCELLED) } }) {
-                Text("Cancel", color = p.muted) }
-            JobState.FAILED, JobState.CANCELLED -> Pill("Retry") {
+                Text("キャンセル", color = p.muted) }
+            JobState.FAILED, JobState.CANCELLED -> Pill("再試行") {
                 Queue.store.update(j.id) { it.copy(state = JobState.WAITING, error = null, tries = 0) }
                 QueueService.kick(ctx)
             }
-            JobState.DONE -> Pill("Open") {
+            JobState.DONE -> Pill("開く") {
                 j.resultUri?.let { u -> onOpen(Gallery.Entry(android.net.Uri.parse(u), j.prompt, j.seed, j.steps, j.ms, j.width, 0, j.height)) }
             }
             JobState.DRAWING -> TextButton(onClick = { QueueService.stop(j.id) }, modifier = Modifier.testTag("job-stop")) {
-                Text("Stop", color = p.muted) }
+                Text("停止", color = p.muted) }
         }
     }
     @Composable fun DrawingCard(j: Job, big: Boolean) = PaperCard(Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
-        val step = if (progress.first == j.id) Regex("""step (\d+) of (\d+)""").find(progress.second) else null
+        val step = if (progress.first == j.id) Regex("""ステップ (\d+) / (\d+)""").find(progress.second) else null
         if (big) Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(corners(14.dp)).background(p.soft),
             contentAlignment = Alignment.Center) { Icon(AppIcons.Brush, null, Modifier.size(32.dp), tint = p.softText) }
         if (big) Spacer(Modifier.height(12.dp))
@@ -195,28 +226,28 @@ fun QueueScreen(onOpen: (Gallery.Entry) -> Unit, onBack: () -> Unit) {
                 Queue.store.remove(Queue.store.all().filter { it.state == JobState.DONE || it.state == JobState.FAILED || it.state == JobState.CANCELLED }.map { it.id }.toSet())
             }, enabled = finished.isNotEmpty()) {
                 // on Holo's dark bar the bright blue reads in light mode too
-                Text("Clear finished", color = if (finished.isNotEmpty()) (if (p.holo) p.glow else p.link) else p.muted)
+                Text("完了済みを消去", color = if (finished.isNotEmpty()) (if (p.holo) p.glow else p.link) else p.muted)
             }
         }
-        if (p.holo) BackBar("Queue", onBack, clear)
+        if (p.holo) BackBar("キュー", onBack, clear)
         else Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(AppIcons.Back, "Back") }
-            Text("Queue", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).padding(start = 4.dp))
+            IconButton(onClick = onBack) { Icon(AppIcons.Back, "戻る") }
+            Text("キュー", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).padding(start = 4.dp))
             clear()
         }
-        if (jobs.isEmpty()) Text("Nothing in the queue.", Modifier.padding(16.dp), color = p.muted)
+        if (jobs.isEmpty()) Text("キューに何もありません。", Modifier.padding(16.dp), color = p.muted)
         val left: @Composable ColumnScope.(Boolean) -> Unit = { big ->
-            if (drawing.isNotEmpty()) { SectionLabel("Drawing now"); drawing.forEach { DrawingCard(it, big) } }
-            Section("Waiting · ${waiting.size}", waiting, shownWaiting) { shownWaiting += QUEUE_PAGE }
+            if (drawing.isNotEmpty()) { SectionLabel("生成中"); drawing.forEach { DrawingCard(it, big) } }
+            Section("待機中 · ${waiting.size}", waiting, shownWaiting) { shownWaiting += QUEUE_PAGE }
         }
         if (isWide()) Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 left(true); Spacer(Modifier.height(16.dp)) }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Section("Finished", finished, shownFinished) { shownFinished += QUEUE_PAGE }; Spacer(Modifier.height(16.dp)) }
+                Section("完了", finished, shownFinished) { shownFinished += QUEUE_PAGE }; Spacer(Modifier.height(16.dp)) }
         } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            left(false); Section("Finished", finished, shownFinished) { shownFinished += QUEUE_PAGE }; Spacer(Modifier.height(16.dp))
+            left(false); Section("完了", finished, shownFinished) { shownFinished += QUEUE_PAGE }; Spacer(Modifier.height(16.dp))
         }
     }
 }

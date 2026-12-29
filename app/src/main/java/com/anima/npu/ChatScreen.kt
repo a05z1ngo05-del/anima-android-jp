@@ -105,16 +105,13 @@ fun ChatScreen(chat: ChatController, isInstalled: (String) -> Boolean, onDownloa
     val ready = remember(slots) { LocalLing.ready(ctx) } || isInstalled(LocalLing.store(ctx).id)
     if (!ready) {
         Column(Modifier.fillMaxSize()) {
-            ChatBar(onMenu, "Chat", LocalLing.name(ctx))
+            ChatBar(onMenu, "チャット", LocalLing.name(ctx))
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Chat needs ${LocalLing.name(ctx)}", style = MaterialTheme.typography.titleMedium)
-                Text(if (LocalLing.onProcessor) "Qwen3.5 0.8B is the small chat model. It runs on this phone's " +
-                        "processor and can add pictures to the queue for you. It is a 0.8 GB download."
-                    else if (LocalLing.small(ctx)) "Qwen3.5 0.8B is the small chat model (the Lowest setting). It runs on " +
-                        "the phone's AI chip and can add pictures to the queue for you. It is a 0.8 GB download."
-                    else "Ling-3.0-tiny runs on the phone's AI chip and can add pictures to the queue for you. " +
-                        "It is a 4.5 GB download. (Settings has a smaller model for phones short of memory.)")
-                Button(onClick = onDownload) { Text("Download ${LocalLing.name(ctx)}") }
+                Text("チャットには ${LocalLing.name(ctx)} が必要です", style = MaterialTheme.typography.titleMedium)
+                Text(if (LocalLing.onProcessor) "Qwen3.5 0.8B は小型のチャットモデルです。端末のCPUで動作し、画像をキューに追加できます（0.8 GB）。"
+                    else if (LocalLing.small(ctx)) "Qwen3.5 0.8B は小型のチャットモデル（最小設定）です。AIチップで動作し、画像をキューに追加できます（0.8 GB）。"
+                    else "Ling-3.0-tiny はAIチップで動作し、画像をキューに追加できます（4.5 GB）。メモリが少ない場合は設定で小型モデルを選べます。")
+                Button(onClick = onDownload) { Text("${LocalLing.name(ctx)} をダウンロード") }
             }
         }
         return
@@ -166,32 +163,32 @@ private fun Conversation(chat: ChatController, convId: String?, conv: Conversati
     val mine = busy && turn.convId == convId
     val thinking = conv?.thinking ?: newThinking
     val status = when (turn.phase) {
-        "waiting" -> "Waiting for the current picture…"
-        "loading" -> "Loading ${LocalLing.name(ctx)}…"
-        "preparing" -> "Preparing Ling for low memory (first time only)…"
-        "thinking" -> "Thinking…"
-        "tool" -> "Adding pictures…"
-        "writing" -> "Writing…"
+        "waiting" -> "現在の画像を待機中…"
+        "loading" -> "${LocalLing.name(ctx)} を読み込み中…"
+        "preparing" -> "低メモリ用にLingを準備中（初回のみ）…"
+        "thinking" -> "考え中…"
+        "tool" -> "画像を追加中…"
+        "writing" -> "作成中…"
         else -> ""
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        ChatBar(onMenu, conv?.title ?: "New chat", if (mine) status else modelLabel(ctx, slots), buttons = if (wide) 1 else 2) {
-            if (onList != null) IconButton(onClick = onList) { Icon(AppIcons.Chats, "Chats") }
+        ChatBar(onMenu, conv?.title ?: "新規チャット", if (mine) status else modelLabel(ctx, slots), buttons = if (wide) 1 else 2) {
+            if (onList != null) IconButton(onClick = onList) { Icon(AppIcons.Chats, "チャット一覧") }
             // a new chat in one tap (it is also in the menu)
             Surface(onClick = { open(null) }, enabled = !busy, shape = roundShape(), color = LocalPaper.current.soft,
                 contentColor = LocalPaper.current.softText, modifier = Modifier.size(40.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(AppIcons.Add, "New chat", Modifier.size(20.dp)) }
+                Box(contentAlignment = Alignment.Center) { Icon(AppIcons.Add, "新規チャット", Modifier.size(20.dp)) }
             }
             var menu by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(AppIcons.More, "More") }
+                IconButton(onClick = { menu = true }) { Icon(AppIcons.More, "その他") }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem({ Text("New chat") }, { menu = false; open(null) },
+                    DropdownMenuItem({ Text("新規チャット") }, { menu = false; open(null) },
                         leadingIcon = { Icon(AppIcons.Add, null) }, enabled = !busy)
-                    DropdownMenuItem({ Text("Rename") }, { menu = false; renaming = true },
+                    DropdownMenuItem({ Text("名前を変更") }, { menu = false; renaming = true },
                         leadingIcon = { Icon(AppIcons.Edit, null) }, enabled = conv != null)
-                    DropdownMenuItem({ Text("Delete chat") }, {
+                    DropdownMenuItem({ Text("チャットを削除") }, {
                         menu = false
                         conv?.let { chat.store().delete(it.id); chat.changed.value++; open(null) }
                     }, leadingIcon = { Icon(AppIcons.Delete, null) }, enabled = conv != null && !mine)
@@ -212,9 +209,9 @@ private fun Conversation(chat: ChatController, convId: String?, conv: Conversati
         if (msgs.isEmpty() && !mine) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Ready when you are.", fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                Text("いつでもどうぞ。", fontSize = 22.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(10.dp))
-                Text("Ask for a picture, like \"draw an anime girl in the rain\", then say \"edit it\" to change it.",
+                Text("「雨の中のアニメの女の子を生成して」と頼んだり、「編集して」と続けて変更できます。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -237,7 +234,7 @@ private fun Conversation(chat: ChatController, convId: String?, conv: Conversati
                 Image(b.asImageBitmap(), null, Modifier.size(56.dp).clip(corners(10.dp)), contentScale = ContentScale.Crop)
                 Surface(Modifier.align(Alignment.TopEnd).padding(2.dp).size(20.dp).clickable { attached = null },
                     shape = roundShape(), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                    Icon(AppIcons.Close, "Remove picture", Modifier.padding(3.dp))
+                    Icon(AppIcons.Close, "画像を削除", Modifier.padding(3.dp))
                 }
             }
         }
@@ -252,14 +249,14 @@ private fun Conversation(chat: ChatController, convId: String?, conv: Conversati
             BasicTextField(text, { text = it }, Modifier.fillMaxWidth().holoUnderline().testTag("message"), maxLines = 6,
                 textStyle = TextStyle(fontSize = 16.sp, color = scheme.onSurface), cursorBrush = SolidColor(scheme.primary),
                 decorationBox = { inner ->
-                    Box { if (text.isEmpty()) Text("Message", fontSize = 16.sp, color = scheme.onSurfaceVariant); inner() }
+                    Box { if (text.isEmpty()) Text("メッセージ", fontSize = 16.sp, color = scheme.onSurfaceVariant); inner() }
                 })
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SmallIcon(AppIcons.Add, "Attach a picture", enabled = !busy) {
+                SmallIcon(AppIcons.Add, "画像を添付", enabled = !busy) {
                     pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
-                SmallIcon(AppIcons.Think, if (thinking) "Think first: on" else "Think first: off", enabled = !busy,
+                SmallIcon(AppIcons.Think, if (thinking) "思考モード: オン" else "思考モード: オフ", enabled = !busy,
                     tint = if (thinking) scheme.primary else scheme.onSurfaceVariant) {
                     if (conv != null) chat.setThinking(conv.id, !thinking) else newThinking = !thinking
                 }
@@ -268,12 +265,12 @@ private fun Conversation(chat: ChatController, convId: String?, conv: Conversati
                 if (!LocalLing.onProcessor) ModelPill(slots, enabled = !busy) { n -> setSlots(n); LocalLing.setExpertSlots(ctx, n) }
                 Spacer(Modifier.weight(1f))
                 if (mine) FilledTonalIconButton(onClick = { chat.stop() }, Modifier.size(40.dp)) {
-                    Icon(AppIcons.Stop, "Stop", Modifier.size(20.dp))
+                    Icon(AppIcons.Stop, "停止", Modifier.size(20.dp))
                 } else FilledIconButton(onClick = {
                     val id = chat.send(convId, text.trim(), attached, thinking)
                     open(id); text = ""; attached = null
                 }, Modifier.size(40.dp), enabled = !busy && (text.isNotBlank() || attached != null)) {
-                    Icon(AppIcons.Send, "Send", Modifier.size(20.dp))
+                    Icon(AppIcons.Send, "送信", Modifier.size(20.dp))
                 }
             }
         }
@@ -285,12 +282,12 @@ private fun Conversation(chat: ChatController, convId: String?, conv: Conversati
 fun ChatBar(onMenu: () -> Unit, title: String, subtitle: String = "", buttons: Int = 0,
             actions: (@Composable () -> Unit)? = null) =
     // wide screens keep the pages at the side: no menu button
-    TopBar(title, subtitle, if (isWide()) null else ({ IconButton(onClick = onMenu) { Icon(AppIcons.Menu, "Menu") } }), actions)
+    TopBar(title, subtitle, if (isWide()) null else ({ IconButton(onClick = onMenu) { Icon(AppIcons.Menu, "メニュー") } }), actions)
 
 /** A page's own bar with a Back arrow ([onBack]) or nothing on the left: Queue, Models, Download, Setup. */
 @Composable
 fun BackBar(title: String, onBack: (() -> Unit)?, actions: (@Composable () -> Unit)? = null) =
-    TopBar(title, "", onBack?.let { b -> { IconButton(onClick = b) { Icon(AppIcons.Back, "Back") } } }, actions)
+    TopBar(title, "", onBack?.let { b -> { IconButton(onClick = b) { Icon(AppIcons.Back, "戻る") } } }, actions)
 
 @Composable
 private fun TopBar(title: String, subtitle: String, leading: (@Composable () -> Unit)?, actions: (@Composable () -> Unit)?) {
@@ -323,10 +320,10 @@ private fun TopBar(title: String, subtitle: String, leading: (@Composable () -> 
 
 // the chat model choices, as in Settings (setting value, pill text, menu line)
 private val CHAT_MODELS = listOf(
-    Triple(0, "Ling · Fastest", "about 4.9 GB, quickest"),
-    Triple(48, "Ling · Balanced", "about 2.6 GB"),
-    Triple(32, "Ling · Low", "about 2.3 GB"),
-    Triple(LocalLing.SMALL, "Qwen3.5 0.8B", "about 1.4 GB, less clever"),
+    Triple(0, "Ling · 最速", "約 4.9 GB・最速"),
+    Triple(48, "Ling · バランス", "約 2.6 GB"),
+    Triple(32, "Ling · 低メモリ", "約 2.3 GB"),
+    Triple(LocalLing.SMALL, "Qwen3.5 0.8B", "約 1.4 GB・軽量"),
 )
 
 private fun modelLabel(ctx: Context, slots: Int) =
@@ -372,7 +369,7 @@ private fun StatusLine(status: String) {
         verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = p.muted)
         Spacer(Modifier.width(10.dp))
-        Text(status.ifEmpty { "Working…" }, fontSize = 13.sp, color = p.muted)
+        Text(status.ifEmpty { "処理中…" }, fontSize = 13.sp, color = p.muted)
     }
 }
 
@@ -405,17 +402,17 @@ private fun MessageRow(m: Msg, dir: File, onOpen: (Gallery.Entry) -> Unit, bubbl
         is Msg.ToolCall -> {
             val a = runCatching { org.json.JSONObject(m.argsJson) }.getOrNull()
             val edit = a?.optBoolean("edit") == true
-            val model = when (a?.optString("model")) { "anima" -> if (edit) "Qwen" else "Anima"; "qwen" -> "Qwen"; else -> "Picture" }
+            val model = when (a?.optString("model")) { "anima" -> if (edit) "Qwen" else "Anima"; "qwen" -> "Qwen"; else -> "画像" }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(AppIcons.Brush, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
                 Spacer(Modifier.width(6.dp))
-                Text((if (edit) "$model edit · " else "$model · ") + (a?.optString("prompt") ?: m.argsJson),
+                Text((if (edit) "${model} 編集 · " else "$model · ") + (a?.optString("prompt") ?: m.argsJson),
                     fontSize = 12.5.sp, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         is Msg.ToolResult -> {
             val err = runCatching { org.json.JSONObject(m.resultJson).optString("error") }.getOrNull()
-            if (!err.isNullOrEmpty()) Text("Not queued: $err", fontSize = 12.5.sp, color = scheme.error)
+            if (!err.isNullOrEmpty()) Text("キュー未追加: ${err}", fontSize = 12.5.sp, color = scheme.error)
         }
         is Msg.Picture -> PictureCard(m.jobId, onOpen)
         is Msg.Choice -> ChoiceCard(m, bubble, onDraw)
@@ -441,21 +438,21 @@ private fun ChoiceCard(m: Msg.Choice, bubble: Dp, onDraw: (Msg.Choice, String, I
     val stepChoices = listOf(4, 6, 8)
     PaperCard(Modifier.widthIn(max = bubble), padding = PaddingValues(14.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Draw this?", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text("これで生成しますか？", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(m.prompt, fontSize = 13.sp, color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (m.askModel && models.size > 1) {
-                Text("Model", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("モデル", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 PillChoices(models.map { it.second }, models.indexOfFirst { it.first == model }, enabled = !sent) { model = models[it].first }
             }
             if (model == "anima" && m.askSize) {
-                Text("Size", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("サイズ", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 PillChoices(SIZE_TIERS.map { it.first }, tier, enabled = !sent) { tier = it }
             }
             if (model == "anima" && m.askSteps) {
-                Text("Steps", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("ステップ数", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 PillChoices(stepChoices.map { "$it" }, stepChoices.indexOf(steps), enabled = !sent) { steps = stepChoices[it] }
             }
-            BigButton("Draw", AppIcons.Brush, enabled = !sent, modifier = Modifier.fillMaxWidth()) {
+            BigButton("生成", AppIcons.Brush, enabled = !sent, modifier = Modifier.fillMaxWidth()) {
                 sent = true
                 onDraw(m, model, tier, steps)
             }
@@ -471,7 +468,7 @@ private fun Reply(text: String, thinking: String, actions: Boolean, bubble: Dp) 
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth()) {
         if (thinking.isNotBlank()) {
-            Text(if (open) "Thought ▾" else "Thought ▸", fontSize = 12.5.sp, color = muted,
+            Text(if (open) "思考 ▾" else "思考 ▸", fontSize = 12.5.sp, color = muted,
                 modifier = Modifier.clickable { open = !open }.padding(vertical = 2.dp))
             if (open) Text(thinking, Modifier.padding(start = 10.dp, bottom = 6.dp), fontSize = 13.sp, lineHeight = 18.sp, color = muted)
         }
@@ -483,7 +480,7 @@ private fun Reply(text: String, thinking: String, actions: Boolean, bubble: Dp) 
                     .padding(horizontal = 14.dp, vertical = 10.dp))
             }
             if (actions) IconButton(onClick = { copy(ctx, text) }, Modifier.size(32.dp)) {
-                Icon(AppIcons.Copy, "Copy", Modifier.size(17.dp), tint = muted)
+                Icon(AppIcons.Copy, "コピー", Modifier.size(17.dp), tint = muted)
             }
         }
     }
@@ -492,10 +489,10 @@ private fun Reply(text: String, thinking: String, actions: Boolean, bubble: Dp) 
 @Composable
 private fun RenameDialog(title: String, onDone: (String?) -> Unit) {
     var t by remember { mutableStateOf(title) }
-    AlertDialog(onDismissRequest = { onDone(null) }, title = { Text("Rename chat") },
+    AlertDialog(onDismissRequest = { onDone(null) }, title = { Text("チャット名を変更") },
         text = { OutlinedTextField(t, { t = it }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { onDone(t.trim()) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Cancel") } })
+        confirmButton = { TextButton(onClick = { onDone(t.trim()) }) { Text("保存") } },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text("キャンセル") } })
 }
 
 /** A queued picture: progress while it waits or draws, the picture once done (tap to open it). */
@@ -525,12 +522,12 @@ private fun PictureCard(jobId: String, onOpen: (Gallery.Entry) -> Unit) {
             }
         } else {
             val what = when (j?.state) {
-                null -> "This picture is no longer in the queue"
-                JobState.WAITING -> "Waiting in the queue…"
+                null -> "この画像はキューから削除されています"
+                JobState.WAITING -> "キューで待機中…"
                 JobState.DRAWING -> drawingLine(if (progress.first == jobId) progress.second else "")
-                JobState.FAILED -> j.error?.trim()?.takeIf { it.isNotEmpty() }?.let { "Failed · $it" } ?: "Failed"
-                JobState.CANCELLED -> "Cancelled"
-                JobState.DONE -> "Loading…"
+                JobState.FAILED -> j.error?.trim()?.takeIf { it.isNotEmpty() }?.let { "失敗 · ${it}" } ?: "失敗"
+                JobState.CANCELLED -> "キャンセル済み"
+                JobState.DONE -> "読み込み中…"
             }
             Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (j?.state == JobState.WAITING || j?.state == JobState.DRAWING) {
@@ -543,7 +540,7 @@ private fun PictureCard(jobId: String, onOpen: (Gallery.Entry) -> Unit) {
                 if (j?.state == JobState.FAILED || j?.state == JobState.CANCELLED) IconButton(onClick = {
                     Queue.store.update(j.id) { it.copy(state = JobState.WAITING, error = null, tries = 0) }
                     QueueService.kick(ctx)
-                }, Modifier.size(32.dp)) { Icon(AppIcons.Refresh, "Retry", Modifier.size(18.dp)) }
+                }, Modifier.size(32.dp)) { Icon(AppIcons.Refresh, "再試行", Modifier.size(18.dp)) }
             }
         }
     }
@@ -557,16 +554,16 @@ private fun ChatList(chat: ChatController, current: String?, onOpen: (String?) -
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
         // Holo: the list's heading is part of the dark bar, so the bar runs the full width beside the chat
-        if (LocalPaper.current.holo) BackBar("Chats", onBack) {
-            IconButton(onClick = { onOpen(null) }, enabled = !chat.busy()) { Icon(AppIcons.Add, "New chat") }
+        if (LocalPaper.current.holo) BackBar("チャット一覧", onBack) {
+            IconButton(onClick = { onOpen(null) }, enabled = !chat.busy()) { Icon(AppIcons.Add, "新規チャット") }
         }
         else Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) IconButton(onClick = onBack) { Icon(AppIcons.Back, "Back") }
+            if (onBack != null) IconButton(onClick = onBack) { Icon(AppIcons.Back, "戻る") }
             else Spacer(Modifier.width(16.dp))
-            Text("Chats", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = { onOpen(null) }, enabled = !chat.busy()) { Icon(AppIcons.Add, "New chat") }
+            Text("チャット一覧", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            IconButton(onClick = { onOpen(null) }, enabled = !chat.busy()) { Icon(AppIcons.Add, "新規チャット") }
         }
-        if (all.isEmpty()) Text("No chats yet.", Modifier.padding(20.dp), color = scheme.onSurfaceVariant)
+        if (all.isEmpty()) Text("チャットはまだありません。", Modifier.padding(20.dp), color = scheme.onSurfaceVariant)
         LazyColumn {
             items(all, key = { it.id }) { c ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(corners(14.dp))
@@ -582,7 +579,7 @@ private fun ChatList(chat: ChatController, current: String?, onOpen: (String?) -
                         chat.store().delete(c.id); chat.changed.value++
                         if (c.id == current) onOpen(null)
                     }, enabled = !(chat.busy() && chat.state.value.convId == c.id)) {
-                        Icon(AppIcons.Delete, "Delete", Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+                        Icon(AppIcons.Delete, "削除", Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
                     }
                 }
             }

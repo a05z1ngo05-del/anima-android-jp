@@ -106,7 +106,7 @@ object Loras {
      * only (the AI-chip builds have no place for them yet), and only by models whose LoRA layers are all mapped.
      */
     fun refusal(model: String, onGpu: Boolean, npuSlots: Boolean = false): String? {
-        val m = LoraModels.byId(model) ?: return "$model can't use LoRAs"
+        val m = LoraModels.byId(model) ?: return "${model} はLoRAに対応していません"
         return refusal(m, onGpu, npuSlots)
     }
 
@@ -119,10 +119,10 @@ object Loras {
     /** As above for a model's LoRA layers: on the graphics chip, and its engines' LoRA support checked. */
     fun refusal(m: ModelSpec, onGpu: Boolean, npuSlots: Boolean = false): String? {
         if (!onGpu && !npuSlots) return if (m.id == "anima")
-            "This Anima download has no room for LoRAs on the AI chip: update Anima on the models page, or switch it to the graphics chip"
-            else if (!m.gpuBuild) "This ${m.title} download has no room for LoRAs"
-            else "LoRAs need ${m.title} on the graphics chip: switch it on the models page"
-        if (!m.ready) return "LoRAs don't work with ${m.title} yet"
+            "このAnimaはAIチップ版LoRAに対応していません。モデル管理でAnimaを更新するかグラフィックスチップに切り替えてください"
+            else if (!m.gpuBuild) "この ${m.title} はLoRAに対応していません"
+            else "LoRAを使うには ${m.title} をグラフィックスチップ版に切り替えてください（モデル管理）"
+        if (!m.ready) return "${m.title} のLoRAにはまだ対応していません"
         return null
     }
 
@@ -145,7 +145,7 @@ object Loras {
             input.use { i -> tmp.outputStream().use { o -> i.copyTo(o, 1 shl 20) } }
             Lora.detect(tmp)
             File(d, name).delete()
-            if (!tmp.renameTo(File(d, name))) error("Could not save the LoRA")
+            if (!tmp.renameTo(File(d, name))) error("LoRAを保存できませんでした")
         } catch (t: Throwable) { File(d, name).delete(); throw t } finally { tmp.delete() }
         return infos(d).first { it.file == name }
     }
@@ -154,7 +154,7 @@ object Loras {
     fun add(ctx: Context, uri: Uri): LoraInfo {
         val display = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null } ?: "lora.safetensors"
-        return add(dir(ctx), display, ctx.contentResolver.openInputStream(uri) ?: error("Could not open the file"))
+        return add(dir(ctx), display, ctx.contentResolver.openInputStream(uri) ?: error("ファイルを開けませんでした"))
     }
 
     /** Deletes the LoRA in [name] from [d] and forgets it. */
@@ -171,7 +171,7 @@ object Loras {
     /** The files of a job's LoRAs in [d], each with its strength; stops on one no longer in the list. */
     fun resolve(d: File, uses: List<LoraUse>): List<Pair<File, Float>> = uses.map { u ->
         val f = File(d, u.name)
-        if (u.name.isEmpty() || '/' in u.name || !f.isFile) throw IllegalStateException("The LoRA \"${title(u.name)}\" is no longer in the app: pick it again")
+        if (u.name.isEmpty() || '/' in u.name || !f.isFile) throw IllegalStateException("LoRA「${title(u.name)}」はアプリ内にありません。選び直してください")
         f to u.strength
     }
     fun resolve(ctx: Context, uses: List<LoraUse>) = resolve(dir(ctx), uses)
@@ -186,16 +186,15 @@ object Loras {
     fun engineEnv(model: String, set: List<Pair<File, Float>>, work: File, limit: Long = GPU_LIMIT): Map<String, String> {
         val used = set.filter { it.second != 0f }
         if (used.isEmpty()) return emptyMap()
-        val spec = LoraModels.byId(model) ?: throw IllegalStateException("$model can't use LoRAs")
+        val spec = LoraModels.byId(model) ?: throw IllegalStateException("${model} はLoRAに対応していません")
         val found = used.map { (f, st) ->
             val fd = try { Lora.scan(f, spec) } catch (e: IllegalArgumentException) {
-                throw IllegalStateException("The LoRA \"${title(f.name)}\" does not fit ${spec.title}: ${e.message}")
+                throw IllegalStateException("LoRA「${title(f.name)}」は ${spec.title} に適合しません: ${e.message}")
             }
             fd to st.toDouble()
         }
         val need = Lora.gpuBytes(spec, found)
-        if (need > limit) throw IllegalStateException("These LoRAs together need about ${(need + 50_000_000) / 100_000_000 / 10.0} GB " +
-            "on the graphics chip, more than the ${limit / 100_000_000 / 10.0} GB it can spare. Use fewer LoRAs, or smaller ones.")
+        if (need > limit) throw IllegalStateException("選択中のLoRA合計はグラフィックスチップ上で約 ${(need + 50_000_000) / 100_000_000 / 10.0} GB 必要ですが、上限は ${limit / 100_000_000 / 10.0} GB です。LoRAを減らすか小さいものを使ってください。")
         val out = File(work, "lora.ulora")
         Lora.writeGpu(spec, found, out)
         return mapOf("LORA" to out.absolutePath)

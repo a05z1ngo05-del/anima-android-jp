@@ -20,20 +20,20 @@ object WanReader {
     /** The prompt's rows, n x 4096 (the reader adds its own end word). [say] gets progress lines for the screen. */
     fun read(ctx: Context, dir: File, prompt: String, say: (String) -> Unit = {}): FloatArray {
         val model = File(dir, FILE)
-        if (!model.isFile) error("Wan prompt reader missing: ${model.path}")
+        if (!model.isFile) error("Wanプロンプトリーダーが見つかりません: ${model.path}")
         LocalLing.stop()   // the chat model's memory first
         val work = File(ctx.cacheDir, "wan_reader").apply { deleteRecursively(); mkdirs() }
         try {
             File(work, "prompt.txt").writeText(prompt.trim())
-            say("Loading the Wan prompt reader…")
+            say("Wanプロンプトリーダーを読み込み中…")
             // no private rearranged copy of the weights (3.7 GB of memory): used straight from the file, which also
             // loads and reads a prompt faster here
             GpuEngine.runProgram(ctx, "libtexttaps.so", listOf(model.absolutePath, File(work, "prompt.txt").absolutePath,
                 work.absolutePath, "6", "last"), mapOf("READER_NOCOPY" to "1")) { l ->
-                if (l.startsWith("loaded in")) say("Reading the prompt…")
+                if (l.startsWith("loaded in")) say("プロンプトを読み込み中…")
             }
             val rows = GpuEngine.readF32(File(work, "hidden.f32"))
-            if (rows.isEmpty() || rows.size % W != 0) error("Wan prompt reader gave ${rows.size} numbers, not rows of $W")
+            if (rows.isEmpty() || rows.size % W != 0) error("Wanプロンプトリーダーの出力サイズが不正です (${rows.size} / ${W}行単位)")
             return rows
         } finally {
             work.deleteRecursively()
