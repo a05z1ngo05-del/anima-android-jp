@@ -193,25 +193,25 @@ fun UsageMonitor(modifier: Modifier = Modifier) {
         .padding(vertical = 4.dp)) {
         val x = u
         if (x == null) {
-            Text("Usage: measuring…", style = style)
+            Text("使用状況: 計測中…", style = style)
         } else if (!open) {
-            Text("NPU ${x.npuPct}% · " + (x.watts?.let { "%.1f W".format(it) } ?: "n/a") + " · battery %.0f° ▾".format(x.tempC),
+            Text("NPU ${x.npuPct}% · " + (x.watts?.let { "%.1f W".format(it) } ?: "n/a") + " · 電池 %.0f° ▾".format(x.tempC),
                 style = style, maxLines = 1)
         } else {
             val deg = { v: Double? -> v?.let { " %.0f°".format(it) } ?: "" }
-            val cpu = x.cpuPct?.let { "$it% (app ${x.appCpuPct}%)" } ?: "app ${x.appCpuPct}%"
+            val cpu = x.cpuPct?.let { "${it}% (アプリ ${x.appCpuPct}%)" } ?: "アプリ ${x.appCpuPct}%"
             val ghz = "%.1f GHz".format(x.cpuGhz)
             Text("CPU $cpu $ghz${deg(x.cpuC)}   GPU${x.gpuPct?.let { " $it%" } ?: ""}${deg(x.gpuC)}   NPU ${x.npuPct}%${deg(x.npuC)}",
                 style = style, maxLines = 1)
             val power = x.watts?.let { "%.1f W%s".format(it, if (x.charging) " charging" else "") } ?: "n/a"
-            Text("Power $power · battery %.0f°".format(x.tempC), style = style, maxLines = 1)
-            Text("RAM app %.1f GB · free %.1f of %.0f GB".format(x.appMb / 1024.0, x.freeMb / 1024.0, x.totalMb / 1024.0),
+            Text("電力 ${power} · 電池 %.0f°".format(x.tempC), style = style, maxLines = 1)
+            Text("RAM アプリ %.1f GB · 空き %.1f / %.0f GB".format(x.appMb / 1024.0, x.freeMb / 1024.0, x.totalMb / 1024.0),
                 style = style, maxLines = 1)
-            Text("Disk%s read %.0f MB/s · write %.0f MB/s ▴".format(if (x.diskWhole) "" else " (app)", x.diskReadMBs, x.diskWriteMBs),
+            Text("Disk%s 読込 %.0f MB/s · 書込 %.0f MB/s ▴".format(if (x.diskWhole) "" else " (アプリ)", x.diskReadMBs, x.diskWriteMBs),
                 style = style, maxLines = 1)
         }
     }
-    TextButton(onClick = { StatsBar.set(ctx, false) }) { Text("Hide", style = style) }
+    TextButton(onClick = { StatsBar.set(ctx, false) }) { Text("隠す", style = style) }
     }
 }
 

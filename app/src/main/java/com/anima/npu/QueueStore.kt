@@ -50,8 +50,7 @@ class QueueStore(private val dir: File) {
         jobs = jobs.map {
             when {
                 it.state != JobState.DRAWING -> it
-                it.tries >= 1 -> it.copy(state = JobState.FAILED, error = "The phone ran out of memory while drawing this " +
-                    "in the background. Keep Anima open on screen for this one (picture edits need about 5 GB), then Retry.")
+                it.tries >= 1 -> it.copy(state = JobState.FAILED, error = "バックグラウンド生成中にメモリ不足になりました。画面をAnimaのままにして再試行してください（画像編集は約5 GB必要）。")
                 else -> it.copy(state = JobState.WAITING, tries = it.tries + 1)
             }
         }.toMutableList()

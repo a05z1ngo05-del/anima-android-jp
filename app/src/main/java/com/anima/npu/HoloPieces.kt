@@ -172,7 +172,7 @@ internal fun HoloQueueChip(waiting: Int, modifier: Modifier, onClick: () -> Unit
     Surface(onClick = onClick, shape = HoloShape, color = Color(0xFF3A3A3A), contentColor = p.onBar,
         border = BorderStroke(1.dp, Color(0xFF4A4A4A)), modifier = modifier.height(36.dp)) {
         Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Queue", fontSize = 14.sp)
+            Text("キュー", fontSize = 14.sp)
             if (waiting > 0) Box(Modifier.defaultMinSize(minWidth = 18.dp).height(18.dp).clip(HoloShape).background(p.glow)
                 .padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
                 Text("$waiting", style = BadgeNumber.copy(fontFamily = null), color = Color(0xFF101010))

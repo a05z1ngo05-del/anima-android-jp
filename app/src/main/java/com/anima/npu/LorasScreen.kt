@@ -54,8 +54,8 @@ fun loraSize(bytes: Long): String = when {
 fun loraDetail(i: Loras.LoraInfo): String {
     val ready = LoraModels.byId(i.model)?.ready ?: false
     return "rank ${i.rank} · ${loraSize(i.bytes)}" +
-        (if (i.skipped > 0) " · ${i.skipped} layer${if (i.skipped == 1) "" else "s"} left out" else "") +
-        (if (!ready) " · Not usable yet" else "")
+        (if (i.skipped > 0) " · ${i.skipped} レイヤーを除外" else "") +
+        (if (!ready) " · まだ使用不可" else "")
 }
 
 /**
@@ -77,27 +77,27 @@ fun LorasScreen() {
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch {
-            adding = true; status = "Adding the LoRA…"
+            adding = true; status = "LoRAを追加中…"
             try {
                 val i = withContext(Dispatchers.IO) { Loras.add(ctx, uri) }
-                status = "Added ${i.title} to ${LoraModels.byId(i.model)?.title ?: i.model}"
+                status = "${i.title} を ${LoraModels.byId(i.model)?.title ?: i.model} に追加しました"
             } catch (e: Exception) {
-                status = e.message ?: "Could not add that file"
+                status = e.message ?: "そのファイルを追加できませんでした"
             } finally { adding = false; reload() }
         }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BigButton(if (adding) "Adding…" else "Add a LoRA file", AppIcons.Add, enabled = !adding, busy = adding,
+        BigButton(if (adding) "追加中…" else "LoRAファイルを追加", AppIcons.Add, enabled = !adding, busy = adding,
             modifier = Modifier.fillMaxWidth().testTag("loras-add")) { pick.launch(arrayOf("*/*")) }
         if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall, color = p.muted,
             modifier = Modifier.padding(horizontal = 4.dp).testTag("loras-status"))
         val list = all
         when {
-            list == null -> Text("Reading your LoRAs…", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            list == null -> Text("LoRAを読み込み中…", style = MaterialTheme.typography.bodySmall, color = p.muted)
             list.isEmpty() -> PaperCard(Modifier.fillMaxWidth()) {
-                Text("No LoRAs yet. Add .safetensors files made for the models in this app.", fontSize = 14.sp, color = p.muted)
+                Text("LoRAはまだありません。対応モデル用の .safetensors ファイルを追加してください。", fontSize = 14.sp, color = p.muted)
             }
             else -> for (m in LoraModels.ALL) {
                 val mine = list.filter { it.model == m.id }
@@ -112,11 +112,11 @@ fun LorasScreen() {
                                     Text(i.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(loraDetail(i), style = MaterialTheme.typography.bodySmall, color = p.muted)
                                 }
-                                Icon(AppIcons.More, "Options for ${i.title}", tint = p.muted)
+                                Icon(AppIcons.More, "${i.title} のオプション", tint = p.muted)
                             }
                             DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = i })
-                                DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; deleting = i })
+                                DropdownMenuItem(text = { Text("名前を変更") }, onClick = { menu = false; renaming = i })
+                                DropdownMenuItem(text = { Text("削除") }, onClick = { menu = false; deleting = i })
                             }
                         }
                     }
@@ -128,24 +128,24 @@ fun LorasScreen() {
 
     renaming?.let { i ->
         var t by remember(i.file) { mutableStateOf(i.title) }
-        AlertDialog(onDismissRequest = { renaming = null }, title = { Text("Rename LoRA") },
+        AlertDialog(onDismissRequest = { renaming = null }, title = { Text("LoRAの名前を変更") },
             text = { OutlinedTextField(t, { t = it }, singleLine = true, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("lora-rename-field")) },   // a dialog is its own window: its tags need this too
             confirmButton = { TextButton(onClick = {
                 renaming = null
                 scope.launch { withContext(Dispatchers.IO) { Loras.rename(ctx, i.file, t) }; reload() }
-            }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } })
+            }) { Text("保存") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("キャンセル") } })
     }
     deleting?.let { i ->
-        AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete ${i.title}?") },
-            text = { Text("Pictures already drawn keep their record.") },
+        AlertDialog(onDismissRequest = { deleting = null }, title = { Text("${i.title} を削除しますか？") },
+            text = { Text("生成済みの画像の記録は残ります。") },
             confirmButton = { TextButton(onClick = {
                 deleting = null
                 scope.launch {
                     withContext(Dispatchers.IO) { Loras.remove(ctx, i.file) }
-                    status = "Deleted ${i.title}"; reload()
+                    status = "${i.title} を削除しました"; reload()
                 }
-            }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
+            }) { Text("削除") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("キャンセル") } })
     }
 }

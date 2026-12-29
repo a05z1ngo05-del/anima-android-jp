@@ -61,17 +61,17 @@ object Gallery {
             if (legacy) {
                 if (listOf(android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                         .any { ctx.checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED })
-                    error("Anima needs storage access to save to your Pictures folder on this Android version: allow Storage for Anima in the phone's Settings, Apps")
+                    error("このAndroidバージョンでPicturesフォルダに保存するにはストレージ権限が必要です。端末の「設定」→「アプリ」→「Anima」で許可してください")
                 @Suppress("DEPRECATION")
                 val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Anima")
-                if (!dir.isDirectory && !dir.mkdirs()) error("could not make the folder $dir")
+                if (!dir.isDirectory && !dir.mkdirs()) error("フォルダ ${dir} を作成できませんでした")
                 @Suppress("DEPRECATION") put(MediaStore.MediaColumns.DATA, File(dir, name).absolutePath)
             } else {
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Anima")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
         }
-        return ctx.contentResolver.insert(collection, values) ?: error("could not create the $what file")
+        return ctx.contentResolver.insert(collection, values) ?: error("ファイルを作成できませんでした")
     }
 
     /** The file is written: show it to other apps (newer Android) or have its size and dimensions read (older). */

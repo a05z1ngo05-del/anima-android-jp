@@ -36,16 +36,16 @@ object AppUpdate {
         val out = File(dir(ctx), name).apply { delete() }
         val req = DownloadManager.Request(Uri.parse(BASE + name + "?t=" + System.currentTimeMillis()))
             .setNotificationVisibility(if (visible) DownloadManager.Request.VISIBILITY_VISIBLE else DownloadManager.Request.VISIBILITY_HIDDEN)
-            .setTitle("Anima update")
+            .setTitle("Animaの更新")
             .setDestinationInExternalFilesDir(ctx, null, "updates/$name")
         val id = dm(ctx).enqueue(req)
         while (true) {
             dm(ctx).query(DownloadManager.Query().setFilterById(id)).use { c ->
-                if (!c.moveToFirst()) error("download cancelled")
+                if (!c.moveToFirst()) error("ダウンロードがキャンセルされました")
                 onBytes(c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)))
                 when (c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
                     DownloadManager.STATUS_SUCCESSFUL -> return out
-                    DownloadManager.STATUS_FAILED -> { dm(ctx).remove(id); error("download failed") }
+                    DownloadManager.STATUS_FAILED -> { dm(ctx).remove(id); error("ダウンロードに失敗しました") }
                 }
             }
             delay(400)
@@ -71,19 +71,19 @@ object AppUpdate {
     /** Downloads, checks and opens Android's installer. [blockedBy] names work an install would kill, or null. */
     suspend fun install(ctx: Context, blockedBy: () -> String?) = withContext(Dispatchers.IO) {
         val u = available ?: return@withContext
-        blockedBy()?.let { status = "$it: update when it has finished"; return@withContext }
+        blockedBy()?.let { status = "${it}: 完了後に更新してください"; return@withContext }
         busy = true
         try {
-            status = "Downloading the update…"
-            val apk = fetch(ctx, "anima.apk", visible = true) { b -> status = "Downloading the update… %.0f of %.0f MB".format(b / 1e6, u.size / 1e6) }
-            status = "Checking…"
-            if (apk.length() != u.size || sha256(apk) != u.sha256) { apk.delete(); error("the update arrived damaged") }
+            status = "更新をダウンロード中…"
+            val apk = fetch(ctx, "anima.apk", visible = true) { b -> status = "更新をダウンロード中… %.0f / %.0f MB".format(b / 1e6, u.size / 1e6) }
+            status = "確認中…"
+            if (apk.length() != u.size || sha256(apk) != u.sha256) { apk.delete(); error("更新ファイルが破損しています") }
             status = ""
             val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".updates", apk)
             ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
-            status = "Update failed: ${e.message}"
+            status = "更新に失敗: ${e.message}"
         } finally {
             busy = false
         }

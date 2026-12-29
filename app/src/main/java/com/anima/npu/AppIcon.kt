@@ -23,10 +23,10 @@ import android.graphics.drawable.Icon
 object AppIcon {
     /** (launcher entry, name, picture): the four built-in icons, drawn with Anima on the phone (2026-10-09). */
     val ALL = listOf(
-        Triple("IconSilver", "Silver", R.drawable.icon_silver),
-        Triple("IconPink", "Pink", R.drawable.icon_pink),
-        Triple("IconBlack", "Black", R.drawable.icon_black),
-        Triple("IconBlonde", "Blonde", R.drawable.icon_blonde),
+        Triple("IconSilver", "シルバー", R.drawable.icon_silver),
+        Triple("IconPink", "ピンク", R.drawable.icon_pink),
+        Triple("IconBlack", "ブラック", R.drawable.icon_black),
+        Triple("IconBlonde", "ブロンド", R.drawable.icon_blonde),
     )
 
     /** The icon picked in this run of the app, so the app's own mark follows a change at once (null: not changed yet). */

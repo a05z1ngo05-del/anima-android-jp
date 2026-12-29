@@ -37,10 +37,10 @@ object Upscaler {
 
     /** The picture 4x bigger. Throws with the reason when it cannot. */
     suspend fun upscale(ctx: Context, bmp: Bitmap): Bitmap = withContext(Dispatchers.Default) {
-        if (!available(ctx)) error("The upscaler comes with Anima: download Anima first")
-        Engines.ensureAnima()?.let { error("Could not start the upscaler: $it") }
+        if (!available(ctx)) error("アップスケーラーはAnimaに同梱されています。先にAnimaをダウンロードしてください")
+        Engines.ensureAnima()?.let { error("アップスケーラーを起動できませんでした: ${it}") }
         val w = bmp.width; val h = bmp.height
-        if (!fits(w, h)) error("This picture is already big (${w}×${h}): it cannot be upscaled again")
+        if (!fits(w, h)) error("この画像はすでに大きいため（${w}×${h}）、これ以上拡大できません")
         val px = IntArray(w * h).also { bmp.getPixels(it, 0, w, 0, 0, w, h) }
         val up = Engine.upscale(px, w, h) ?: error(Engine.lastError())
         Bitmap.createBitmap(up, 4 * w, 4 * h, Bitmap.Config.ARGB_8888)

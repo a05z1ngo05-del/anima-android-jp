@@ -78,7 +78,7 @@ object LocalLing {
         val onGpu = store(ctx).runsOnGpu(ctx)   // Model Management's "Runs on" choice
         if (running() && answers() && startedOnGpu == onGpu) return true
         stop()
-        if (!ready(ctx)) { say("${name(ctx)} is not downloaded yet"); return false }
+        if (!ready(ctx)) { say("${name(ctx)} はまだダウンロードされていません"); return false }
         val small = small(ctx)
         // Programs may only be run from the folder Android unpacks the libraries into, which is also where the chip
         // loads its own half of the work from.
@@ -121,11 +121,11 @@ object LocalLing {
             // instead of sleeping until woken wakes it far sooner: 14.8 -> 18.6 words/s on the S25 Edge (2026-10-10).
             // Costs one busy core while Ling writes. The same switch gave Fastest only ~2%, so it stays off there.
             pb.environment()["GGML_HEXAGON_OPPOLL"] = "1"
-            if (!File(expertFile(ctx).path + ".done").isFile) say("Preparing Ling for low memory (first time only)…")
+            if (!File(expertFile(ctx).path + ".done").isFile) say("低メモリ用にLingを準備中（初回のみ）…")
         }
         pb.redirectErrorStream(true)
         val started = try { pb.start() } catch (e: Exception) {
-            keep("could not start: ${e.message}"); say("Could not start ${name(ctx)}: ${e.message}"); return false
+            keep("起動できませんでした: ${e.message}"); say("${name(ctx)} を起動できませんでした: ${e.message}"); return false
         }
         proc = started; startedOnGpu = onGpu
         Thread {
@@ -135,18 +135,18 @@ object LocalLing {
                 }
             }
         }.apply { isDaemon = true }.start()
-        say("Loading ${name(ctx)}…")
+        say("${name(ctx)} を読み込み中…")
         val until = System.currentTimeMillis() + 180_000
         while (System.currentTimeMillis() < until) {
             if (!started.isAlive) {
                 proc = null
-                say("${name(ctx)} stopped while loading: $lastLog")
+                say("${name(ctx)} が読み込み中に停止しました: ${lastLog}")
                 return false
             }
             if (answers()) { Log.i("ling", "ready"); return true }
             Thread.sleep(300)
         }
-        say("${name(ctx)} did not become ready: $healthError / $lastLog")
+        say("${name(ctx)} の準備が完了しませんでした: ${healthError} / ${lastLog}")
         stop()
         return false
     }

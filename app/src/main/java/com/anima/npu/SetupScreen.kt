@@ -39,27 +39,26 @@ private fun gb(bytes: Long) = "%.1f GB".format(bytes / 1e9)
 
 /** What each model does, in a line, for the setup list. */
 internal val MODEL_ABOUT = mapOf(
-    "anima" to "Anime-style pictures from a prompt, in six sizes. The quickest to draw.",
-    "moss" to "768×768 pictures from plain sentences, in 8 steps.",
-    "moss-base" to "768×768 pictures, slower and more varied, with guidance and a negative prompt.",
-    "ideogram" to "768×768 pictures with readable lettering, and edits of your pictures, in 12 steps.",
-    "fibo" to "Changes your own pictures as you describe. Edits only.",
-    "wan" to "Turns one of your pictures into a short moving clip.",
-    "qwen" to "768×768 pictures from plain sentences, and edits your pictures.",
-    "klein" to "Pictures from plain sentences, and edits your pictures.",
-    "ling" to "Chat on the phone that can also add pictures to the queue for you. Uses 2.3 to 4.9 GB of memory.",
-    "smallchat" to "A much smaller chat model for phones short of memory. Less clever than Ling.",
+    "anima" to "プロンプトからアニメ調画像を生成（6サイズ対応・最速）。",
+    "moss" to "文章から 768×768 の画像を8ステップで生成。",
+    "moss-base" to "低速ですが表現が多様。ガイダンスとネガティブプロンプト対応（768×768）。",
+    "ideogram" to "読める文字を含む 768×768 の画像生成と編集に対応（12ステップ）。",
+    "fibo" to "指示通りに画像を編集します（編集専用）。",
+    "wan" to "画像を短い動画に変換します。",
+    "qwen" to "文章から 768×768 の画像を生成・編集。",
+    "klein" to "文章から画像を生成・編集。",
+    "ling" to "画像をキューに追加できる端末内チャット。メモリを 2.3〜4.9 GB 使用します。",
+    "smallchat" to "メモリが少ない端末向けの小型チャットモデル。Lingより性能は控えめです。",
 )
 
-private const val GETTING_LISTS = "Getting the model lists…"
+private const val GETTING_LISTS = "モデル一覧を取得中…"
 
 /** Shown instead of the Create and Chat screens on a phone whose chip has no build of the models. */
 @Composable
 fun DeviceNotSupported(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Device not supported", style = MaterialTheme.typography.headlineSmall)
-        Text("This phone has ${Chip.label}. ${Chip.SUPPORTED_TEXT} The models are built for those chips' neural units " +
-            "and cannot run on other phones.", style = MaterialTheme.typography.bodyMedium)
+        Text("非対応の端末です", style = MaterialTheme.typography.headlineSmall)
+        Text("この端末のチップは ${Chip.label} です。${Chip.SUPPORTED_TEXT} モデルはこれらのAIチップ専用のため他の端末では動作しません。", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -72,23 +71,19 @@ fun SetupScreen(firstRun: Boolean, onDone: () -> Unit) {
     val ctx = LocalContext.current
     if (!firstRun) androidx.activity.compose.BackHandler(onBack = onDone)
     val holo = LocalPaper.current.holo
-    val heading = if (firstRun) "Welcome to Anima" else "Choose models"
+    val heading = if (firstRun) "Animaへようこそ" else "モデルを選択"
     Column {
     if (holo) BackBar(heading, if (firstRun) null else onDone)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!holo) Text(heading, style = MaterialTheme.typography.headlineSmall)
         if (ModelStore.ALL.none { it.offered }) {
             DeviceNotSupported()
-            Button(onClick = onDone) { Text("Continue") }
+            Button(onClick = onDone) { Text("次へ") }
             return@Column
         }
-        Text(if (Chip.animaOnly) "Choose what to download. Anima runs on this phone's neural unit (${Chip.label}); the " +
-                "other models run on its graphics chip, more slowly. Nothing is sent anywhere after the download."
-            else if (Chip.supported) "Choose what to download. Everything runs on this phone's neural unit (${Chip.label}); " +
-                "nothing is sent anywhere after the download. You can add or remove models later in Settings."
-            else "This phone has ${Chip.label}, which has no AI chip the app supports. MOSS-Image (new pictures) and " +
-                "Fibo (picture edits) can still run on its graphics chip, more slowly, and the small chat model on its processor. " +
-                "Nothing is sent anywhere after the download.",
+        Text(if (Chip.animaOnly) "ダウンロードするモデルを選んでください。AnimaはAIチップ（${Chip.label}）で、他はグラフィックスチップ（低速）で動作します。ダウンロード後にデータは外部送信されません。"
+            else if (Chip.supported) "ダウンロードするモデルを選んでください。すべてAIチップ（${Chip.label}）で動作し、外部送信は行われません。後から設定で追加・削除できます。"
+            else "この端末（${Chip.label}）には対応AIチップがありませんが、MOSS-Image（画像生成）とFibo（画像編集）はグラフィックスチップで低速動作し、小型チャットはCPUで動きます。ダウンロード後にデータは外部送信されません。",
             style = MaterialTheme.typography.bodySmall)
 
         // each model's default build: the AI chip when this phone has one the model is built for, else the graphics chip
@@ -114,8 +109,7 @@ fun SetupScreen(firstRun: Boolean, onDone: () -> Unit) {
                     }
                 }.awaitAll().count { it }
             }
-            listStatus = if (failed > 0) "Could not get $failed of the model lists from Hugging Face. Check the connection, " +
-                "or try again later. In mainland China, turn on hf-mirror.com below." else ""
+            listStatus = if (failed > 0) "Hugging Faceから ${failed} 件のモデル一覧を取得できませんでした。接続を確認するか、後で再試行してください。中国本土では下の hf-mirror.com をオンにしてください。" else ""
         }
 
         fun sizeOf(st: ModelStore) = manifests[st.id]?.let { m -> m.bytes(m.variants.first().id) }
@@ -134,16 +128,16 @@ fun SetupScreen(firstRun: Boolean, onDone: () -> Unit) {
                         Text(st.title, style = MaterialTheme.typography.titleMedium)
                         Text(MODEL_ABOUT[st.baseId] ?: "", style = MaterialTheme.typography.bodySmall)
                         Text(when {
-                            !st.available -> "Not available for ${Chip.label} yet"
-                            have -> "Downloaded"
-                            size == null -> if (listStatus == GETTING_LISTS) "Getting the size…" else "Not available right now"
-                            else -> "Download: ${gb(size)}"
+                            !st.available -> "${Chip.label} にはまだ対応していません"
+                            have -> "導入済み"
+                            size == null -> if (listStatus == GETTING_LISTS) "サイズを取得中…" else "現在利用できません"
+                            else -> "ダウンロード: ${gb(size)}"
                         }, style = MaterialTheme.typography.bodySmall)
                         Installer.task(st.id)?.let { t ->
                             LinearProgressIndicator(progress = { t.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(t.status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                                if (t.running) TextButton(onClick = { Installer.cancel(st.id) }) { Text("Cancel") }
+                                if (t.running) TextButton(onClick = { Installer.cancel(st.id) }) { Text("キャンセル") }
                             }
                         }
                     }
@@ -151,21 +145,21 @@ fun SetupScreen(firstRun: Boolean, onDone: () -> Unit) {
             }
         }
 
-        Text("Pictures and clips", style = MaterialTheme.typography.titleSmall)
+        Text("画像と動画", style = MaterialTheme.typography.titleSmall)
         ModelStore.SETUP_PICTURE.forEach { row(it) }
-        Text("Chat", style = MaterialTheme.typography.titleSmall)
+        Text("チャット", style = MaterialTheme.typography.titleSmall)
         ModelStore.chatHere.forEach { row(it) }
 
         val picked = all.filter { it.available && chosen[it.id] == true && it.installed(ctx) == null && sizeOf(it) != null }
         val total = picked.sumOf { sizeOf(it) ?: 0L }
         if (listStatus.isNotEmpty()) Text(listStatus, style = MaterialTheme.typography.bodySmall)
         if (!started) {
-            Text("Selected: ${gb(total)}. Free on this phone: ${gb(free)}." +
-                if (total > free) " Not enough space for all of it." else "", style = MaterialTheme.typography.bodySmall)
-            Text("Use Wi-Fi. The downloads run side by side and carry on if you leave the app.",
+            Text("選択中: ${gb(total)} / 空き容量: ${gb(free)}" +
+                if (total > free) " 容量が足りません。" else "", style = MaterialTheme.typography.bodySmall)
+            Text("Wi-Fi推奨。並列でダウンロードされ、アプリを閉じても続きます。",
                 style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Download through hf-mirror.com (mainland China)", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Text("hf-mirror.com 経由でダウンロード（中国本土）", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                 Switch(Mirror.on(ctx), { Mirror.set(ctx, it); onMirror() }, colors = paperSwitchColors())
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,14 +174,14 @@ fun SetupScreen(firstRun: Boolean, onDone: () -> Unit) {
                     }
                     started = true
                 }, enabled = picked.isNotEmpty() && total <= free) {
-                    Text(if (picked.size == 1) "Download 1 model" else "Download ${picked.size} models")
+                    Text(if (picked.size == 1) "1モデルをダウンロード" else "${picked.size}モデルをダウンロード")
                 }
-                Pill(if (firstRun) "Skip" else "Back", onClick = onDone)
+                Pill(if (firstRun) "スキップ" else "戻る", onClick = onDone)
             }
         } else {
-            Text(if (Installer.running) "Downloading. You can start using the app; each model appears as it finishes."
-                else "All done.", style = MaterialTheme.typography.bodySmall)
-            Button(onClick = onDone) { Text(if (Installer.running) "Continue to the app" else if (firstRun) "Start" else "Done") }
+            Text(if (Installer.running) "ダウンロード中。アプリを先に使えます。完了したモデルから順次表示されます。"
+                else "完了しました。", style = MaterialTheme.typography.bodySmall)
+            Button(onClick = onDone) { Text(if (Installer.running) "アプリへ進む" else if (firstRun) "開始" else "完了") }
         }
     }
     }

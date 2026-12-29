@@ -23,18 +23,18 @@ object IdeogramReader {
     /** The rows for [prompt] (n x 53248). [say] gets progress lines for the screen. */
     fun read(ctx: Context, store: ModelStore, prompt: String, say: (String) -> Unit = {}, aiChip: Boolean = true): FloatArray {
         val model = store.file(ctx, FILE)
-        if (!model.isFile) error("Ideogram reader missing: ${model.path}")
+        if (!model.isFile) error("Ideogramリーダーが見つかりません: ${model.path}")
         LocalLing.stop()   // the chat model's memory first: this reader is 4.5 GB
         val work = File(ctx.cacheDir, "ideogram_reader").apply { deleteRecursively(); mkdirs() }
         try {
             File(work, "prompt.txt").writeText(text(prompt))
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8).toString()
             val env = if (aiChip) mapOf("READER_HTP" to "1", "ADSP_LIBRARY_PATH" to ctx.applicationInfo.nativeLibraryDir) else emptyMap()
-            say("Loading the Ideogram reader…")
+            say("Ideogramリーダーを読み込み中…")
             GpuEngine.runProgram(ctx, "libtexttaps.so", listOf(model.absolutePath, File(work, "prompt.txt").absolutePath,
-                work.absolutePath, threads, "ideogram"), env) { l -> if (l.startsWith("loaded in")) say("Reading the prompt…") }
+                work.absolutePath, threads, "ideogram"), env) { l -> if (l.startsWith("loaded in")) say("プロンプトを読み込み中…") }
             val rows = GpuEngine.readF32(File(work, "ctx.f32"))
-            if (rows.isEmpty() || rows.size % ROW != 0) error("Ideogram reader gave ${rows.size} numbers, not rows of $ROW")
+            if (rows.isEmpty() || rows.size % ROW != 0) error("Ideogramリーダーの出力サイズが不正です (${rows.size} / ${ROW}行単位)")
             return rows
         } finally {
             work.deleteRecursively()

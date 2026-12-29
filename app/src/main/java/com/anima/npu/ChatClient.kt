@@ -54,7 +54,7 @@ class ChatClient(private val port: Int = LocalLing.PORT) {
                 c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
                 if (c.responseCode != 200) {
                     val err = (c.errorStream ?: c.inputStream).bufferedReader().readText().take(300)
-                    error("Ling answered ${c.responseCode}: $err")
+                    error("Lingの応答 ${c.responseCode}: ${err}")
                 }
                 val p = SseAccumulator()
                 c.inputStream.bufferedReader(Charsets.UTF_8).use { r ->

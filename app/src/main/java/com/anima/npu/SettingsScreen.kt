@@ -45,40 +45,40 @@ fun SettingsScreen(onSetup: () -> Unit) {
     val ctx = LocalContext.current
     val p = LocalPaper.current
     val models: @Composable ColumnScope.() -> Unit = {
-        SectionLabel("Models")
+        SectionLabel("モデル")
         PaperCard(padding = PaddingValues(horizontal = 16.dp)) {
             // counted again whenever a download finishes, so a model that just arrived shows up at once
             val downloaded = Installer.tasks.values.count { !it.running && !it.failed }
             val onPhone = remember(downloaded) { ModelStore.ALL.count { it.active(ctx).installed(ctx) != null } }
             PaperRow(Modifier.clickable(onClick = onSetup)) {
                 Column(Modifier.weight(1f)) {
-                    RowTitle("Model management")
-                    Note(if (onPhone == 1) "1 model on this phone" else "$onPhone models on this phone")
-                    if (!Chip.supported && !Chip.animaOnly) Note("${Chip.label}: no AI chip support, models run on the graphics chip.")
+                    RowTitle("モデル管理")
+                    Note(if (onPhone == 1) "端末内に 1 モデル" else "端末内に ${onPhone} モデル")
+                    if (!Chip.supported && !Chip.animaOnly) Note("${Chip.label}: AIチップ非対応のためグラフィックスチップで動作します。")
                 }
                 Icon(AppIcons.Chevron, null, tint = p.muted)
             }
             PaperRow {
                 Column(Modifier.weight(1f)) {
-                    RowTitle("Download through hf-mirror.com")
-                    Note("For places where Hugging Face cannot be reached, such as mainland China.")
+                    RowTitle("hf-mirror.com 経由でダウンロード")
+                    Note("中国本土などHugging Faceに接続できない環境向けです。")
                 }
                 Switch(Mirror.on(ctx), { Mirror.set(ctx, it) }, colors = paperSwitchColors())
             }
 
             // (setting, label, what it means): the memory each one takes; no speeds, they differ between phones
             val choices = listOf(
-                Triple(0, "Fastest", "Ling · 4.9 GB"),
-                Triple(48, "Balanced", "Ling · 2.6 GB"),
-                Triple(32, "Low", "Ling · 2.3 GB"),
-                Triple(LocalLing.SMALL, "Lowest", "Qwen3.5 0.8B · 1.4 GB · less clever"),
+                Triple(0, "最速", "Ling · 4.9 GB"),
+                Triple(48, "バランス", "Ling · 2.6 GB"),
+                Triple(32, "低メモリ", "Ling · 2.3 GB"),
+                Triple(LocalLing.SMALL, "最小", "Qwen3.5 0.8B · 1.4 GB · 軽量"),
             )
             var slots by remember { mutableIntStateOf(LocalLing.expertSlots(ctx)) }
             if (LocalLing.onProcessor) Block {
-                RowTitle("Chat model")
-                Note("Qwen3.5 0.8B · 1.4 GB · runs on the processor, as this phone has no supported AI chip")
+                RowTitle("チャットモデル")
+                Note("Qwen3.5 0.8B · 1.4 GB · AIチップ非対応のためCPUで動作")
             } else Block {
-                RowTitle("Chat model")
+                RowTitle("チャットモデル")
                 Segmented(choices.map { it.second }, choices.indexOfFirst { it.first == slots }) { i ->
                     val n = choices[i].first
                     if (slots != n) { slots = n; LocalLing.setExpertSlots(ctx, n) }
@@ -87,44 +87,44 @@ fun SettingsScreen(onSetup: () -> Unit) {
             }
             HorizontalDivider(color = p.divider)
 
-            val engines = listOf("Automatic", "OpenCL", "Vulkan")
+            val engines = listOf("自動", "OpenCL", "Vulkan")
             var engine by remember { mutableIntStateOf(GpuEngine.engineChoice(ctx)) }
             Block {
-                RowTitle("Graphics engine")
+                RowTitle("グラフィックスエンジン")
                 Segmented(engines, engine) { i -> if (engine != i) { engine = i; GpuEngine.setEngineChoice(ctx, i) } }
                 Note(when (engine) {
-                    1 -> "OpenCL draws every model on the graphics chip."
-                    2 -> "Vulkan draws ${GpuEngine.VULKAN_MODELS}; other models use OpenCL. If Vulkan fails on this phone, OpenCL takes over."
-                    else -> "Vulkan draws ${GpuEngine.VULKAN_MODELS} on the Snapdragon 8 Elite Gen 5, where it is faster; everything else uses OpenCL."
+                    1 -> "OpenCLですべてのモデルをグラフィックスチップ上で生成します。"
+                    2 -> "Vulkanで ${GpuEngine.VULKAN_MODELS} を生成し、他はOpenCLを使います。Vulkanが失敗した場合はOpenCLに切り替わります。"
+                    else -> "Snapdragon 8 Elite Gen 5では高速なVulkanで ${GpuEngine.VULKAN_MODELS} を生成し、他はOpenCLを使います。"
                 })
             }
         }
 
     }
     val look: @Composable ColumnScope.() -> Unit = {
-        SectionLabel("Look")
+        SectionLabel("外観")
         PaperCard(padding = PaddingValues(horizontal = 16.dp)) {
             Block {
-                RowTitle("Style")
-                Segmented(listOf("Paper", "Holo"), Look.style.ordinal) { Look.setStyle(ctx, AppStyle.values()[it]) }
-                Note(if (Look.style == AppStyle.HOLO) "The Android 4 look: flat greys and a bright blue." else "Soft pages, round corners.")
+                RowTitle("スタイル")
+                Segmented(listOf("ペーパー", "Holo"), Look.style.ordinal) { Look.setStyle(ctx, AppStyle.values()[it]) }
+                Note(if (Look.style == AppStyle.HOLO) "Android 4風のフラットなグレーと明るい青。" else "柔らかい配色と丸みのある角。")
             }
             HorizontalDivider(color = p.divider)
             Block {
                 // Holo's dark is near-black, not the pure black of Paper's
-                val dark = if (Look.style == AppStyle.HOLO) "Dark" else "Black"
-                RowTitle("Theme")
-                Segmented(listOf("Phone", "Light", dark), Look.mode.ordinal) { Look.set(ctx, ThemeMode.values()[it]) }
+                val dark = if (Look.style == AppStyle.HOLO) "ダーク" else "ブラック"
+                RowTitle("テーマ")
+                Segmented(listOf("端末に合わせる", "ライト", dark), Look.mode.ordinal) { Look.set(ctx, ThemeMode.values()[it]) }
                 Note(when (Look.mode) {
-                    ThemeMode.PHONE -> "Follows the phone's dark mode."
-                    ThemeMode.LIGHT -> "Always light."
-                    ThemeMode.BLACK -> "Always ${dark.lowercase()}."
+                    ThemeMode.PHONE -> "端末のダークモード設定に従います。"
+                    ThemeMode.LIGHT -> "常にライト表示。"
+                    ThemeMode.BLACK -> "常に ${dark.lowercase()} 表示。"
                 })
             }
             HorizontalDivider(color = p.divider)
             var icon by remember { mutableStateOf(AppIcon.current(ctx)) }
             Block {
-                RowTitle("App icon")
+                RowTitle("アプリアイコン")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AppIcon.ALL.forEach { (alias, name, res) ->
                         val shape = corners(14.dp)
@@ -139,45 +139,45 @@ fun SettingsScreen(onSetup: () -> Unit) {
 
     }
     val drawing: @Composable ColumnScope.() -> Unit = {
-        SectionLabel("Drawing")
+        SectionLabel("生成中")
         PaperCard(padding = PaddingValues(horizontal = 16.dp)) {
             if (Chip.supported) PaperRow {
-                Text("Upscale every new picture 4×", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text("生成した画像を自動で4倍拡大", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Switch(Upscaler.auto(ctx), { Upscaler.setAuto(ctx, it) }, colors = paperSwitchColors())
             }
             PaperRow(divider = false) {
-                Text("Show usage stats at the top", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text("上部に使用状況を表示", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Switch(StatsBar.shown(ctx), { StatsBar.set(ctx, it) }, colors = paperSwitchColors())
             }
         }
     }
     val about: @Composable ColumnScope.() -> Unit = {
-        SectionLabel("About")
+        SectionLabel("アプリ情報")
         val scope = rememberCoroutineScope()
         var checking by remember { mutableStateOf(false) }
         val u = AppUpdate.available
         PaperCard(padding = PaddingValues(horizontal = 16.dp)) {
             PaperRow {
-                RowTitle("Version")
+                RowTitle("バージョン")
                 Spacer(Modifier.weight(1f))
-                Text(if (BuildConfig.APP_BUILD == 0L) "test build" else "build ${BuildConfig.APP_BUILD}", fontSize = 14.sp, color = p.muted)
+                Text(if (BuildConfig.APP_BUILD == 0L) "テストビルド" else "ビルド ${BuildConfig.APP_BUILD}", fontSize = 14.sp, color = p.muted)
             }
             PaperRow(divider = false) {
                 Text(when {
-                    u != null -> "Build ${u.build} available"
-                    checking -> "Checking…"
-                    BuildConfig.APP_BUILD == 0L -> "Test builds are not updated"
-                    else -> "Up to date"
+                    u != null -> "ビルド ${u.build} が利用可能"
+                    checking -> "確認中…"
+                    BuildConfig.APP_BUILD == 0L -> "テストビルドは更新されません"
+                    else -> "最新です"
                 }, Modifier.weight(1f), fontSize = 14.sp, color = p.muted)
-                if (u != null) Pill("Install", enabled = !AppUpdate.busy) {
+                if (u != null) Pill("インストール", enabled = !AppUpdate.busy) {
                     scope.launch { AppUpdate.install(ctx) {
                         when {
-                            QueueService.running -> "A picture is drawing"
-                            Chat.busy() -> "${LocalLing.name(ctx)} is answering"
+                            QueueService.running -> "画像を生成中"
+                            Chat.busy() -> "${LocalLing.name(ctx)} が応答中"
                             else -> null
                         }
                     } }
-                } else if (BuildConfig.APP_BUILD != 0L) Pill(if (checking) "Checking…" else "Check for updates", enabled = !checking) {
+                } else if (BuildConfig.APP_BUILD != 0L) Pill(if (checking) "確認中…" else "更新を確認", enabled = !checking) {
                     scope.launch { checking = true; try { AppUpdate.check(ctx) } finally { checking = false } }
                 }
             }

@@ -39,7 +39,7 @@ object VideoWriter {
                             codec.queueInputBuffer(i, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputDone = true
                         } else {
-                            val img = codec.getInputImage(i) ?: error("the video encoder gave no input picture")
+                            val img = codec.getInputImage(i) ?: error("動画エンコーダーに入力画像がありません")
                             fill(img, frames[seq[next]], w, h)
                             codec.queueInputBuffer(i, 0, w * h * 3 / 2, pts, 0)
                             next++

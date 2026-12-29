@@ -39,7 +39,7 @@ object Lora {
     private val SIZES = mapOf("F64" to 8, "F32" to 4, "F16" to 2, "BF16" to 2, "I64" to 8, "I32" to 4, "I16" to 2,
         "I8" to 1, "U8" to 1, "BOOL" to 1, "F8_E4M3" to 1, "F8_E5M2" to 1)
 
-    private fun notSafetensors(): Nothing = throw IllegalArgumentException("This is not a .safetensors LoRA file, or it is damaged.")
+    private fun notSafetensors(): Nothing = throw IllegalArgumentException(".safetensors のLoRAファイルではないか、破損しています。")
 
     /** The file's tensors by name, and where their data starts. */
     fun header(f: File): Pair<Map<String, Entry>, Long> {
@@ -94,7 +94,7 @@ object Lora {
             "F64" -> FloatArray(n) { bb.getDouble(it * 8).toFloat() }
             "I64" -> FloatArray(n) { bb.getLong(it * 8).toFloat() }
             "I32" -> FloatArray(n) { bb.getInt(it * 4).toFloat() }
-            else -> throw IllegalArgumentException("This LoRA stores its numbers as ${e.dtype}, which the app cannot read yet.")
+            else -> throw IllegalArgumentException("このLoRAの数値形式（${e.dtype}）にはまだ対応していません。")
         }
     }
 
@@ -104,7 +104,7 @@ object Lora {
     private val PREFIXES = listOf("base_model.model.", "model.diffusion_model.", "diffusion_model.", "transformer.", "unet.")
     private val OTHER_TYPES = listOf(Regex("""\.lokr_""") to "LoKr", Regex("""\.hada_""") to "LoHa",
         Regex("""\.dora_scale$""") to "DoRA", Regex("""\.oft_""") to "OFT", Regex("""\.lora_mid\.""") to "LoCon",
-        Regex("""\.diff(_b)?$""") to "a full-weight difference")
+        Regex("""\.diff(_b)?$""") to "フル重み差分")
 
     /** Every name a model's layers go by in LoRA files (kohya "lora_unet_" + path with "_", the dotted path, aliases). */
     private val names = java.util.WeakHashMap<ModelSpec, Map<String, Pair<LayerSpec, Int>>>()
@@ -131,7 +131,7 @@ object Lora {
     /** The file's LoRA layers by name (the key without its ending), refusing the LoRA types that cannot be added. */
     private fun parts(tensors: Map<String, Entry>): Map<String, Parts> {
         for (k in tensors.keys) for ((mark, type) in OTHER_TYPES)
-            if (mark.containsMatchIn(k)) throw IllegalArgumentException("This is a $type file. The app can only use plain LoRAs.")
+            if (mark.containsMatchIn(k)) throw IllegalArgumentException("これは ${type} ファイルです。通常のLoRAのみ使用できます。")
         val out = LinkedHashMap<String, Parts>()
         for ((k, e) in tensors) {
             val m = SUFFIX.find(k) ?: continue
@@ -153,22 +153,22 @@ object Lora {
             if (hit == null) { skipped++; continue }
             val (s, block) = hit
             val where = "Block $block ${s.path.substringAfter("{i}.")}"
-            val down = p.down ?: throw IllegalArgumentException("$where has only half of its LoRA (no down part).")
-            val up = p.up ?: throw IllegalArgumentException("$where has only half of its LoRA (no up part).")
-            if (down.shape.size != 2 || up.shape.size != 2) throw IllegalArgumentException("$where is not a plain LoRA layer.")
+            val down = p.down ?: throw IllegalArgumentException("${where} のLoRAデータが不足しています（downなし）。")
+            val up = p.up ?: throw IllegalArgumentException("${where} のLoRAデータが不足しています（upなし）。")
+            if (down.shape.size != 2 || up.shape.size != 2) throw IllegalArgumentException("${where} は通常のLoRAレイヤーではありません。")
             val r = down.shape[0].toInt()
             if (down.shape[1] != s.inputs.toLong()) throw IllegalArgumentException(
-                "$where has ${down.shape[1]} inputs here, but ${m.title}'s has ${s.inputs}: this LoRA was made for a different model.")
+                "${where} の入力数が ${down.shape[1]} ですが、${m.title} は ${s.inputs} です。別のモデル用のLoRAです。")
             if (up.shape[0] != s.outputs.toLong()) throw IllegalArgumentException(
-                "$where has ${up.shape[0]} outputs here, but ${m.title}'s has ${s.outputs}: this LoRA was made for a different model.")
-            if (up.shape[1] != r.toLong() || r < 1 || r > 1024) throw IllegalArgumentException("$where: its two halves do not fit together.")
+                "${where} の出力数が ${up.shape[0]} ですが、${m.title} は ${s.outputs} です。別のモデル用のLoRAです。")
+            if (up.shape[1] != r.toLong() || r < 1 || r > 1024) throw IllegalArgumentException("${where}: LoRAのペアサイズが一致しません。")
             val alpha = p.alpha?.let { a ->
-                if (a.shape.fold(1L) { x, y -> x * y } != 1L) throw IllegalArgumentException("$where has an odd alpha.")
+                if (a.shape.fold(1L) { x, y -> x * y } != 1L) throw IllegalArgumentException("${where} のalpha値が不正です。")
                 floats(raf, start, a)[0].toDouble()
             } ?: r.toDouble()
             layers.add(Layer(block, s, r, alpha, down, up))
         }
-        if (layers.isEmpty()) throw IllegalArgumentException("This file has no layers ${m.title} can use.")
+        if (layers.isEmpty()) throw IllegalArgumentException("${m.title} で使えるレイヤーがこのファイルにありません。")
         val order = m.layers.withIndex().associate { it.value to it.index }
         layers.sortWith(compareBy({ it.block }, { order[it.spec] }))
         return Found(f, start, m, layers, skipped)
@@ -202,7 +202,7 @@ object Lora {
             }
             best?.let { return it.model to it }
             throw IllegalArgumentException(why?.second
-                ?: "This LoRA doesn't match any model in the app. It may be made for a different model, or another version of one.")
+                ?: "このLoRAはアプリ内のどのモデルにも一致しません。別モデルまたは別バージョン用の可能性があります。")
         }
     }
 
@@ -221,7 +221,7 @@ object Lora {
      */
     fun writeGpu(m: ModelSpec, set: List<Pair<Found, Double>>, out: File) {
         val used = set.filter { it.second != 0.0 }
-        require(used.all { it.first.model.id == m.id }) { "every LoRA of a drawing must be for ${m.title}" }
+        require(used.all { it.first.model.id == m.id }) { "1回の生成に使うLoRAはすべて ${m.title} 用にしてください" }
         val rafs = used.map { RandomAccessFile(it.first.file, "r") }
         try {
             val order = m.layers.withIndex().associate { it.value to it.index }
@@ -303,7 +303,7 @@ object Lora {
      */
     fun packSlots(found: Found, lo: Int, hi: Int, rank: Int, strength: Double, s: Double): Pair<FloatArray, FloatArray> {
         found.maxRank.let { if (it > rank) throw IllegalArgumentException(
-            "This LoRA has rank $it, and the AI-chip files take at most rank $rank. Use the graphics chip for it.") }
+            "このLoRAはrank ${it} ですが、AIチップ版の上限はrank ${rank} です。グラフィックスチップを使ってください。") }
         val nb = hi - lo
         val cols = nb * SLOT_COLS
         val la = FloatArray(nb * SLOT_ROWS * rank)
@@ -313,7 +313,7 @@ object Lora {
                 if (l.block < lo || l.block >= hi) continue
                 val j = l.block - lo
                 val at = LoraModels.ANIMA.layers.indexOf(l.spec)
-                require(at >= 0) { "the AI-chip slots are Anima's" }
+                require(at >= 0) { "AIチップスロットはAnima用です" }
                 val ra = j * SLOT_ROWS + LoraModels.ANIMA.layers.take(at).sumOf { it.inputs }
                 val cb = j * SLOT_COLS + LoraModels.ANIMA.layers.take(at).sumOf { it.outputs }
                 val sp = l.spec
@@ -384,8 +384,8 @@ object Lora {
             sum[key] = (sum[key] ?: 0) + l.rank
         }
         sum.values.maxOrNull()?.let { if (it > rank) throw IllegalArgumentException(
-            (if (used.size > 1) "These LoRAs together have" else "This LoRA has") +
-            " rank $it, and Anima on the AI chip takes at most $rank. Use fewer LoRAs, or draw Anima on the graphics chip.") }
+            (if (used.size > 1) "選択中のLoRA合計は" else "このLoRAは") +
+            " rank ${it} ですが、AIチップ版のAnimaの上限は ${rank} です。LoRAを減らすかグラフィックスチップに切り替えてください。") }
         val out = ArrayList<ByteBuffer>()
         val start = HashMap<Long, Int>()
         val rafs = used.map { RandomAccessFile(it.first.file, "r") }
@@ -442,7 +442,7 @@ object Lora {
             val pieces = p.keys().asSequence().map { name ->
                 val e = p.getJSONArray(name)
                 val n = ids?.optInt(name, -1)?.takeIf { it >= 0 }
-                    ?: Regex("\\d+").find(name)?.value?.toInt() ?: error("piece $name has no number")
+                    ?: Regex("\\d+").find(name)?.value?.toInt() ?: error("ピース ${name} に数値がありません")
                 n to List(e.length()) { i -> e.getJSONArray(i).let { it.getString(0) to it.getInt(1) } }
             }.sortedBy { it.first }.toList()
             NpuLayout(o.getInt("rank"), pieces)
@@ -467,9 +467,9 @@ object Lora {
         val sum = HashMap<Pair<String, Int>, Int>()
         for ((f, _) in used) for (l in f.layers) { val k = l.spec.path to l.block; sum[k] = (sum[k] ?: 0) + l.rank }
         sum.values.maxOrNull()?.let { if (it > rank) throw IllegalArgumentException(
-            (if (used.size > 1) "These LoRAs together have" else "This LoRA has") +
-            " rank $it, and ${model.title} on the AI chip takes at most $rank. Use fewer LoRAs, or " +
-            if (model.gpuBuild) "draw ${model.title} on the graphics chip." else "ones of lower rank.") }
+            (if (used.size > 1) "選択中のLoRA合計は" else "このLoRAは") +
+            " rank ${it} ですが、AIチップ版の ${model.title} の上限は ${rank} です。LoRAを減らすか、" +
+            if (model.gpuBuild) "${model.title} をグラフィックスチップで生成してください。" else "低rankのものを使ってください。") }
         val out = ArrayList<ByteBuffer>()
         // each piece's A and B sizes in values, for the scratch file's layout
         val sizes = lay.pieces.flatMap { (_, entries) ->
@@ -485,7 +485,7 @@ object Lora {
                 val at = HashMap<Pair<String, Int>, Pair<Int, Int>>()
                 var rows = 0; var cols = 0
                 for (e in entries) {
-                    val sp = spec[e.first] ?: throw IllegalArgumentException("This ${model.title} download has a LoRA layer the app does not know: ${e.first}")
+                    val sp = spec[e.first] ?: throw IllegalArgumentException("この ${model.title} には未対応のLoRAレイヤーがあります: ${e.first}")
                     at[e] = rows to cols; rows += sp.inputs; cols += sp.outputs
                 }
                 val a = ShortArray(rows * rank); val b = ShortArray(rank * cols)

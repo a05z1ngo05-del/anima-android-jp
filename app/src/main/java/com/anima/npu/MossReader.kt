@@ -36,7 +36,7 @@ object MossReader {
     fun read(ctx: Context, store: ModelStore, prompt: String, second: String?, say: (String) -> Unit = {},
              aiChip: Boolean = true): Pair<FloatArray, FloatArray> {
         val model = store.file(ctx, FILE)
-        if (!model.isFile) error("MOSS reader missing: ${model.path}")
+        if (!model.isFile) error("MOSSリーダーが見つかりません: ${model.path}")
         LocalLing.stop()   // the chat model's memory first: this reader is 4.8 GB
         val dir = store.modelDir(ctx)
         val cond = embed(ctx, model, text(prompt), say, aiChip)
@@ -58,11 +58,11 @@ object MossReader {
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 8).toString()
             // the AI chip (iQOO 13: loads in ~12 s, reads a prompt in 0.4 s), or the processor on phones without it
             val env = if (aiChip) mapOf("READER_HTP" to "1", "ADSP_LIBRARY_PATH" to ctx.applicationInfo.nativeLibraryDir) else emptyMap()
-            say("Loading the MOSS reader…")
+            say("MOSSリーダーを読み込み中…")
             GpuEngine.runProgram(ctx, "libtexttaps.so", listOf(model.absolutePath, File(work, "prompt.txt").absolutePath,
-                work.absolutePath, threads, "last"), env) { l -> if (l.startsWith("loaded in")) say("Reading the prompt…") }
+                work.absolutePath, threads, "last"), env) { l -> if (l.startsWith("loaded in")) say("プロンプトを読み込み中…") }
             val rows = GpuEngine.readF32(File(work, "hidden.f32"))
-            if (rows.isEmpty() || rows.size % W != 0) error("MOSS reader gave ${rows.size} numbers, not rows of $W")
+            if (rows.isEmpty() || rows.size % W != 0) error("MOSSリーダーの出力サイズが不正です (${rows.size} / ${W}行単位)")
             return rows
         } finally {
             work.deleteRecursively()

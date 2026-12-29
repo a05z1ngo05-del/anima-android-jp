@@ -173,8 +173,8 @@ class LoraRowTextTest {
 
     @Test fun theDetailLineSaysWhatIsLeftOutAndWhatIsNotReady() {
         assertEquals("rank 16 · 92 MB", loraDetail(Loras.LoraInfo("a", "anima", "a", 16, 92_000_000L, 280, 0)))
-        assertEquals("rank 16 · 92 MB · 1 layer left out", loraDetail(Loras.LoraInfo("a", "anima", "a", 16, 92_000_000L, 280, 1)))
-        assertEquals("rank 8 · 40 MB · 12 layers left out · Not usable yet",
+        assertEquals("rank 16 · 92 MB · 1 レイヤーを除外", loraDetail(Loras.LoraInfo("a", "anima", "a", 16, 92_000_000L, 280, 1)))
+        assertEquals("rank 8 · 40 MB · 12 レイヤーを除外 · まだ使用不可",
             loraDetail(Loras.LoraInfo("a", "toy", "a", 8, 40_000_000L, 100, 12)))
     }
 }

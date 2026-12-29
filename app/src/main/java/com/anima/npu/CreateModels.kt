@@ -14,11 +14,11 @@ fun createChoices(noctq: Boolean): List<ModelChoice> = listOfNotNull(
     ModelChoice("krea", null, "Krea 2 Turbo"),
     ModelChoice("qwen", "qwen", "Qwen-Image 2.1"),
     ModelChoice("qwen", "noctq", "Noct Q").takeIf { noctq },
-    ModelChoice("fibo", null, "Fibo 2.0 (edits)"),
+    ModelChoice("fibo", null, "Fibo 2.0（編集）"),
     ModelChoice("moss", null, "MOSS-Image"),
     ModelChoice("moss-base", null, "MOSS Base"),
     ModelChoice("ideogram", null, "Ideogram 4.6"),
-    ModelChoice("wan", null, "Wan 2.2 (moving picture)"),
+    ModelChoice("wan", null, "Wan 2.2（動画）"),
 )
 
 /** Models that only change a picture: Draw stays off until one is chosen. */

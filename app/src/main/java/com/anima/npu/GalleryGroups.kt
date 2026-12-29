@@ -12,7 +12,7 @@ import java.util.Locale
  * plain Pictures.
  */
 enum class GalleryFilter(val label: String) {
-    ALL("All"), PICTURES("Pictures"), CLIPS("Clips"), EDITS("Edits");
+    ALL("すべて"), PICTURES("画像"), CLIPS("動画"), EDITS("編集");
 
     fun matches(kind: String, isClip: Boolean): Boolean = when (this) {
         ALL -> true
@@ -22,17 +22,17 @@ enum class GalleryFilter(val label: String) {
     }
 }
 
-private val SAME_YEAR = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
-private val OTHER_YEAR = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
+private val SAME_YEAR = DateTimeFormatter.ofPattern("M/d", Locale.ENGLISH)
+private val OTHER_YEAR = DateTimeFormatter.ofPattern("yyyy/M/d", Locale.ENGLISH)
 
 /** "Today", "Yesterday", "21 Nov", or "3 Dec 2025" in another year; "Earlier" for a picture saved without a date. */
 fun dayLabel(savedAt: Long, now: Long, zone: ZoneId): String {
-    if (savedAt <= 0) return "Earlier"
+    if (savedAt <= 0) return "それ以前"
     val day = Instant.ofEpochMilli(savedAt).atZone(zone).toLocalDate()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     return when {
-        day == today -> "Today"
-        day == today.minusDays(1) -> "Yesterday"
+        day == today -> "今日"
+        day == today.minusDays(1) -> "昨日"
         day.year == today.year -> day.format(SAME_YEAR)
         else -> day.format(OTHER_YEAR)
     }

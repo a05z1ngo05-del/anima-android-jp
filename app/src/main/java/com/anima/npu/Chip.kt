@@ -44,8 +44,8 @@ object Chip {
             Kind.UNSUPPORTED -> listOfNotNull(
                 if (Build.VERSION.SDK_INT >= 31) Build.SOC_MANUFACTURER?.takeIf { it.isNotBlank() && it != Build.UNKNOWN } else null,
                 soc.ifEmpty { null },
-            ).joinToString(" ").ifEmpty { "this phone's chip" }
+            ).joinToString(" ").ifEmpty { "この端末のチップ" }
         }
 
-    const val SUPPORTED_TEXT = "Anima runs on phones with a Snapdragon 8 Elite, 8 Elite Gen 5, 8 Gen 3 or 8 Gen 2."
+    const val SUPPORTED_TEXT = "AnimaはSnapdragon 8 Elite / 8 Elite Gen 5 / 8 Gen 3 / 8 Gen 2搭載端末で動作します。"
 }

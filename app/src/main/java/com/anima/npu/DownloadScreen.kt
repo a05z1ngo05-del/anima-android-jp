@@ -53,24 +53,24 @@ fun DownloadScreen(
     if (onBack != null) BackHandler(onBack = onBack)
     LaunchedEffect(Unit) {
         // Always refresh the list so updated model files are picked up; fall back to the cached one offline.
-        status = "Getting the model list…"
+        status = "モデル一覧を取得中…"
         runCatching { store.fetchManifest(ctx) }
             .onSuccess { manifest = it; status = "" }
-            .onFailure { status = if (manifest == null) "Could not reach Hugging Face: ${it.message}" else "" }
+            .onFailure { status = if (manifest == null) "Hugging Faceに接続できませんでした: ${it.message}" else "" }
     }
 
     val holo = LocalPaper.current.holo
-    val heading = (if (current == null) "Download " else if (update) "Update " else "Change ") + store.title
+    val heading = (if (current == null) "ダウンロード " else if (update) "更新 " else "変更 ") + store.title
     Column {
     if (holo) BackBar(heading, onBack)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!holo) {
-            if (onBack != null) TextButton(onClick = onBack) { Text("‹ Back") }
+            if (onBack != null) TextButton(onClick = onBack) { Text("‹ 戻る") }
             Text(heading, style = MaterialTheme.typography.headlineSmall)
         }
         val processor = store in ModelStore.SETUP_CHAT && LocalLing.onProcessor
-        Text("Everything runs on the phone's " + (if (processor) "processor" else if (store.onGraphicsChip) "graphics chip" else "neural unit") +
-            "; nothing is sent anywhere after this download.",
+        Text("すべて端末の" + (if (processor) "プロセッサ" else if (store.onGraphicsChip) "グラフィックスチップ" else "NPU（AIチップ）") +
+            "上で動作します。ダウンロード後に外部へ送信されるデータはありません。",
             style = MaterialTheme.typography.bodySmall)
         val m = manifest
         if (m != null) {
@@ -86,22 +86,22 @@ fun DownloadScreen(
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = choice == v.id, onClick = { choice = v.id }, enabled = pickable)
                         Column(Modifier.padding(start = 8.dp)) {
-                            Text(v.label + if (v.id == current) " (installed)" else "", style = MaterialTheme.typography.titleMedium)
+                            Text(v.label + if (v.id == current) "（導入済み）" else "", style = MaterialTheme.typography.titleMedium)
                             // the list online names the AI chip; on these phones it runs on the processor
                             Text(if (processor) v.about.replace("on the AI chip", "on the processor") else v.about,
                                 style = MaterialTheme.typography.bodySmall)
-                            Text("Download: ${gb(size)}", style = MaterialTheme.typography.bodySmall)
+                            Text("ダウンロード: ${gb(size)}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
             }
-            Text(if (onBack != null) "Use Wi-Fi. You can leave this screen or the app; the download carries on."
-                else "Use Wi-Fi. The download continues if you leave the app.", style = MaterialTheme.typography.bodySmall)
+            Text(if (onBack != null) "Wi-Fi推奨。画面やアプリを閉じてもダウンロードは続きます。"
+                else "Wi-Fi推奨。アプリを閉じてもダウンロードは続きます。", style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { Installer.start(ctx, store, m, choice, beforeSwap) }, enabled = !busy && (update || choice != current)) {
-                    Text(if (current == null) "Download" else if (update) "Update" else "Switch")
+                    Text(if (current == null) "ダウンロード" else if (update) "更新" else "切替")
                 }
-                if (busy) Pill("Cancel", onClick = { Installer.cancel(store.id) })
+                if (busy) Pill("キャンセル", onClick = { Installer.cancel(store.id) })
             }
             if (busy) LinearProgressIndicator(progress = { task?.fraction ?: 0f }, modifier = Modifier.fillMaxWidth())
             task?.status?.takeIf { it.isNotEmpty() }?.let { Text(it) }
