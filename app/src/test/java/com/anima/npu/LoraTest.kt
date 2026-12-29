@@ -170,7 +170,7 @@ class LoraTest {
             Lora.packNpu(listOf(a to 1.0, a to 1.0), Lora.NpuSlots(a.maxRank, listOf(0, 2), 256.0))
             fail("two LoRAs should not fit slots of one LoRA's rank")
         } catch (e: IllegalArgumentException) {
-            assertTrue(e.message, e.message!!.contains("together have rank"))
+            assertTrue(e.message, e.message!!.contains("選択中のLoRA合計は"))
         }
     }
 
@@ -188,7 +188,7 @@ class LoraTest {
         writeSafetensors(f, mapOf("lora_unet_down_blocks_0_attentions_0_proj_in.lora_down.weight" to (listOf(2, 320) to FloatArray(640)),
             "lora_unet_down_blocks_0_attentions_0_proj_in.lora_up.weight" to (listOf(320, 2) to FloatArray(640))))
         try { Lora.scan(f); fail("an SD LoRA should be refused") } catch (e: IllegalArgumentException) {
-            assertTrue(e.message, e.message!!.contains("doesn't match any model"))
+            assertTrue(e.message, e.message!!.contains("どのモデルにも一致しません"))
         }
     }
 
@@ -296,7 +296,7 @@ class LoraTest {
             Lora.packNpuLayout(listOf(a to 1.0, a to 1.0), Lora.npuLayout(dir)!!, LoraModels.ANIMA)
             fail("two LoRAs should not fit slots of one LoRA's rank")
         } catch (e: IllegalArgumentException) {
-            assertTrue(e.message, e.message!!.contains("together have rank") && e.message!!.contains("Anima"))
+            assertTrue(e.message, e.message!!.contains("選択中のLoRA合計は") && e.message!!.contains("Anima"))
         }
     }
 
@@ -308,7 +308,7 @@ class LoraTest {
             Lora.packNpuLayout(listOf(a to 1.0, a to 1.0), Lora.npuLayout(dir)!!, aiOnly)
             fail("two LoRAs should not fit slots of one LoRA's rank")
         } catch (e: IllegalArgumentException) {
-            assertTrue(e.message, e.message!!.endsWith("Use fewer LoRAs, or ones of lower rank.") && !e.message!!.contains("graphics chip"))
+            assertTrue(e.message, e.message!!.endsWith("LoRAを減らすか、低rankのものを使ってください。") && !e.message!!.contains("グラフィックスチップ"))
         }
     }
 
