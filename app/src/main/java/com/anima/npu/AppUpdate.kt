@@ -15,13 +15,13 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * The app updates itself from the newest release of the public GitHub repo adiirfan/anima-android (anima.apk +
+ * The app updates itself from the newest release of the public GitHub repo a05z1ngo05-del/anima-android-jp (anima.apk +
  * latest.json, published by tools/publish-app.sh; "latest/download" always points at the newest release's files).
  * Fetches go through DownloadManager, which follows GitHub's redirect to its file host: once the AI chip has been
  * opened this process can no longer look up host names.
  */
 object AppUpdate {
-    private const val BASE = "https://github.com/adiirfan/anima-android/releases/latest/download/"
+    private const val BASE = "https://github.com/a05z1ngo05-del/anima-android-jp/releases/latest/download/"
     var available by mutableStateOf<UpdateInfo?>(null)
         private set
     var status by mutableStateOf("")
