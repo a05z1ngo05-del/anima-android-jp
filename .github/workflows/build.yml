@@ -22,7 +22,15 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
+      - name: Download QAIRT headers
+        run: |
+          curl -fL -o /tmp/qairt.zip https://softwarecenter.qualcomm.com/api/download/software/sdks/Qualcomm_AI_Runtime_Community/All/2.50.40.260831/v2.50.40.260831.zip
+          unzip -q /tmp/qairt.zip 'qairt/2.50.40.260831/include/*' -d "$GITHUB_WORKSPACE"
+          ls "$GITHUB_WORKSPACE/qairt/2.50.40.260831/include/QNN" | head
+
       - name: Build debug APK and run unit tests
+        env:
+          QNN_SDK_ROOT: ${{ github.workspace }}/qairt/2.50.40.260831
         run: ./gradlew assembleDebug testDebugUnitTest --stacktrace
 
       - name: Upload APK and test reports
