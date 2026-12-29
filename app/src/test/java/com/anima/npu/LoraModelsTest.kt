@@ -104,7 +104,7 @@ class LoraModelsTest {
         val f = safetensors(mapOf("lora_unet_down_blocks_0_attentions_0_proj_in.lora_down.weight" to (listOf(2, 320) to FloatArray(640)),
             "lora_unet_down_blocks_0_attentions_0_proj_in.lora_up.weight" to (listOf(320, 2) to FloatArray(640))))
         try { Lora.detect(f); fail("an SD LoRA should be refused") } catch (e: IllegalArgumentException) {
-            assertTrue(e.message, e.message!!.contains("doesn't match any model"))
+            assertTrue(e.message, e.message!!.contains("どのモデルにも一致しません"))
         }
     }
 

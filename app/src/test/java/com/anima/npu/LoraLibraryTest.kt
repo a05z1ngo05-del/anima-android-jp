@@ -127,7 +127,7 @@ class LoraLibraryTest {
         try {
             Loras.resolve(d, listOf(LoraUse("here.safetensors", 0.8f), LoraUse("gone.safetensors", 1f)))
             fail("a missing LoRA should stop the drawing")
-        } catch (e: IllegalStateException) { assertTrue(e.message, e.message!!.contains("\"gone\"")) }
+        } catch (e: IllegalStateException) { assertTrue(e.message, e.message!!.contains("「gone」")) }
     }
 
     @Test fun noLoraMeansNoEngineSetting() {
@@ -152,7 +152,7 @@ class LoraLibraryTest {
     @Test fun aSetTooBigForTheChipIsRefusedPlainly() {
         val work = dir()
         try { Loras.engineEnv("anima", listOf(res("tiny_kohya.safetensors") to 1f), work, limit = 1000L); fail("over the limit") }
-        catch (e: IllegalStateException) { assertTrue(e.message, e.message!!.contains("fewer LoRAs")) }
+        catch (e: IllegalStateException) { assertTrue(e.message, e.message!!.contains("LoRAを減らす")) }
         assertFalse(File(work, "lora.ulora").exists())
     }
 
