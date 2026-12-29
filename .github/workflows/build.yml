@@ -37,6 +37,12 @@ jobs:
           base64 -d .github/signing/debug.keystore.enc.b64 > /tmp/ks.enc
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/ks.enc -out ~/.android/debug.keystore -pass env:SIGNING_KEY_PASSWORD
 
+      - name: Fetch llama libraries from upstream release
+        run: |
+          curl -fL -o /tmp/upstream.apk https://github.com/adiirfan/anima-android/releases/latest/download/anima.apk
+          unzip -o -j /tmp/upstream.apk 'lib/arm64-v8a/libllama*.so' 'lib/arm64-v8a/libggml*.so' 'lib/arm64-v8a/libmtmd*.so' -d app/src/main/jniLibs/arm64-v8a
+          ls app/src/main/jniLibs/arm64-v8a/libllama.so
+
       - name: Build debug APK and run unit tests
         env:
           QNN_SDK_ROOT: ${{ github.workspace }}/qairt/2.50.40.260831
