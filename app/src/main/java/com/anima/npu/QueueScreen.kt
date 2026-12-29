@@ -1,8 +1,12 @@
 package com.anima.npu
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateMapOf
@@ -140,11 +146,36 @@ fun QueueScreen(onOpen: (Gallery.Entry) -> Unit, onBack: () -> Unit) {
         }
     }
     @Composable fun JobRow(j: Job, last: Boolean) = PaperRow(divider = !last) {
+        // a failed job's error is often long: tapping the row (or "Show error") opens it in full below
+        val error = if (j.state == JobState.FAILED) j.error?.trim()?.takeIf { it.isNotEmpty() } else null
+        var expanded by remember(j.id) { mutableStateOf(false) }
+        var copied by remember(j.id) { mutableStateOf(false) }
         if (j.state != JobState.WAITING) Thumb(j)
         Column(Modifier.weight(1f)) {
             Text(j.prompt.lineSequence().first(), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${modelName(j)} · ${stateText(j, progress)}", fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                color = if (j.state == JobState.FAILED) p.bad else p.muted)
+            Text(if (expanded && error != null) "${modelName(j)} · Failed" else "${modelName(j)} · ${stateText(j, progress)}",
+                fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                color = if (j.state == JobState.FAILED) p.bad else p.muted,
+                modifier = if (error != null) Modifier.clickable { expanded = !expanded } else Modifier)
+            if (error != null) {
+                TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
+                    Text(if (expanded) "Hide error" else "Show error", fontSize = 12.sp, color = p.bad)
+                }
+                if (expanded) {
+                    // selectable, and capped with its own scroll so a very long error cannot take over the page
+                    SelectionContainer {
+                        Text(error, fontSize = 12.sp, color = p.bad,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()))
+                    }
+                    TextButton(onClick = {
+                        (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+                            .setPrimaryClip(ClipData.newPlainText("error", error))
+                        copied = true
+                    }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
+                        Text(if (copied) "Copied" else "Copy error", fontSize = 12.sp, color = p.bad)
+                    }
+                }
+            }
         }
         when (j.state) {
             JobState.WAITING -> TextButton(onClick = { Queue.store.update(j.id) { it.copy(state = JobState.CANCELLED) } }) {
