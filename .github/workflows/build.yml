@@ -1,0 +1,64 @@
+name: Build check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+
+      - name: Download QAIRT headers
+        run: |
+          curl -fL -o /tmp/qairt.zip https://softwarecenter.qualcomm.com/api/download/software/sdks/Qualcomm_AI_Runtime_Community/All/2.50.40.260831/v2.50.40.260831.zip
+          unzip -q /tmp/qairt.zip 'qairt/2.50.40.260831/include/*' -d "$GITHUB_WORKSPACE"
+          ls "$GITHUB_WORKSPACE/qairt/2.50.40.260831/include/QNN" | head
+
+      - name: Restore signing keystore
+        env:
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          mkdir -p ~/.android
+          base64 -d .github/signing/debug.keystore.enc.b64 > /tmp/ks.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/ks.enc -out ~/.android/debug.keystore -pass env:SIGNING_KEY_PASSWORD
+
+      - name: Build debug APK and run unit tests
+        env:
+          QNN_SDK_ROOT: ${{ github.workspace }}/qairt/2.50.40.260831
+        run: |
+          BUILD=$(date +%s)
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          ./gradlew assembleDebug testDebugUnitTest -PappBuild=$BUILD --stacktrace
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk anima.apk
+          python3 -c "import hashlib,json,os; d=open('anima.apk','rb').read(); json.dump({'build':int(os.environ['BUILD']),'size':len(d),'sha256':hashlib.sha256(d).hexdigest(),'notes':'UIの日本語化を行いました'}, open('latest.json','w'))"
+          gh release create "b$BUILD" anima.apk latest.json --target main --title "Build $BUILD" --latest --notes "adiirfan/anima-android の非公式フォークです。基本的にUIの日本語化を行っただけです。あわせて、キュー画面でエラー全文を見られるようにし、アイコンを変更しています。"
+
+      - name: Upload APK and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-outputs
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/reports/tests/testDebugUnitTest/**
+            if-no-files-found: warn
