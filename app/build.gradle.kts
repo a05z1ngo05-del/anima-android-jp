@@ -34,6 +34,12 @@ android {
     // The neural unit only loads Qualcomm's libraries from a real folder on disk; packed inside the
     // app they are silently refused and nothing runs on it.
     packaging { jniLibs { useLegacyPackaging = true } }
+    signingConfigs { getByName("debug") {
+        // CI restores a fixed debug keystore so fork builds can update each other; point at it explicitly,
+        // the default debug signing was regenerating a fresh key on every CI run.
+        val ks = file(System.getProperty("user.home") + "/.android/debug.keystore")
+        if (ks.isFile) { storeFile = ks; storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android" }
+    } }
     buildTypes { release { isMinifyEnabled = false } }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
