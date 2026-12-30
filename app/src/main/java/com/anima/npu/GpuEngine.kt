@@ -183,6 +183,18 @@ object GpuEngine {
             return readF32(File(dec, "gpu_rgb.f32"))
         } catch (e: Exception) {
             Log.w(TAG, "tae decode on graphics chip failed, using processor: ${e.message}")
+            // debug: dump the latent + stats to Pictures/Anima so it can be checked off-device
+            try {
+                var mn = Float.MAX_VALUE; var mx = -Float.MAX_VALUE; var sum = 0.0; var sq = 0.0; var nan = 0
+                for (v in lat) { if (v.isNaN() || v.isInfinite()) nan++ else { mn = minOf(mn, v); mx = maxOf(mx, v); sum += v; sq += v.toDouble() * v } }
+                val mean = sum / lat.size; val std = kotlin.math.sqrt(sq / lat.size - mean * mean)
+                val stats = "latent ${w}x$h x16 min=$mn max=$mx mean=$mean std=$std nanInf=$nan"
+                Log.w(TAG, stats)
+                val buf = java.nio.ByteBuffer.allocate(lat.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                buf.asFloatBuffer().put(lat)
+                Gallery.saveBytes(ctx, "latent_${w}x$h.bin", buf.array())
+                Gallery.saveBytes(ctx, "latent_stats.txt", stats.toByteArray())
+            } catch (e2: Exception) { Log.w(TAG, "latent dump failed: ${e2.message}") }
             // the gguf decoder weights are tiled for the graphics engine; the processor decoder
             // uses the canonical taew2_1 safetensors, fetched once
             val taeFile = File(home, "taew2_1.safetensors")
