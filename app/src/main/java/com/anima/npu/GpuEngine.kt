@@ -105,6 +105,7 @@ object GpuEngine {
                 runProgram(ctx, VKLIB, args, env + auto, line)
                 return
             } catch (e: Exception) {   // skipped, or a driver that refuses or loses the chip mid-picture: OpenCL draws it
+                if (engineChoice(ctx) == 2) throw e   // picked Vulkan: OpenCL may not exist on this phone, keep its error
                 Log.w(TAG, "Vulkan engine not used, drawing with OpenCL: ${e.message}")
                 lastFallback = e.message; vulkanFallbacks++
                 restart()
@@ -130,6 +131,10 @@ object GpuEngine {
         // the engine's third argument is how many extra timed repeats to run after the real one (default 1, for
         // benchmarks): the app never wants them, and for the decoders and encoders a repeat doubled their time
         runProgram(ctx, LIB, if (args.size == 2) args + "0" else args, env, line)
+
+    /** A decoder/encoder run: same engine choice as drawing, so a Vulkan phone never falls into OpenCL at decode. */
+    private fun decodeRun(ctx: Context, args: List<String>, env: Map<String, String>) =
+        draw(ctx, args + "0", env, emptyMap(), 0, {}) {}
 
     /** Runs [lib] (a program in the app's library folder) once, in the engine's folder. */
     internal fun runProgram(ctx: Context, lib: String, args: List<String>, env: Map<String, String>, line: (String) -> Unit = {}) {
@@ -232,7 +237,7 @@ object GpuEngine {
         val dec = File(drawn.parentFile, "dec").apply { deleteRecursively(); mkdirs() }
         writeF32(File(dec, "lat.f32"), lat)
         File(dec, "info.txt").writeText("${2 * h} ${2 * w}\n")
-        run(ctx, listOf(File(wdir, "tae_f2.gguf").absolutePath, dec.absolutePath),
+        decodeRun(ctx, listOf(File(wdir, "tae_f2.gguf").absolutePath, dec.absolutePath),
             mapOf("TUNEFILE" to File(home(ctx), "tae_f2.tune").absolutePath))
         val rgb = readF32(File(dec, "gpu_rgb.f32"))
         val H = h * 16; val W = w * 16
@@ -300,7 +305,7 @@ object GpuEngine {
                 pic[4 * i] = ((c shr 16) and 255) / 255f; pic[4 * i + 1] = ((c shr 8) and 255) / 255f; pic[4 * i + 2] = (c and 255) / 255f }
             writeF32(File(enc, "lat.f32"), pic)
             File(enc, "info.txt").writeText("$height $width\n")
-            run(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
+            decodeRun(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
                 mapOf("TUNEFILE" to File(home, "taee_f2.tune").absolutePath))
             val e = readF32(File(enc, "gpu_rgb.f32"))   // (2h, 2w, 32)
             if (e.size != 4 * h * w * 32) error("画像エンコーダーの出力サイズが不正です (${e.size} / ${4 * h * w * 32})")
@@ -376,7 +381,7 @@ object GpuEngine {
             pic[4 * i] = ((c shr 16) and 255) / 255f; pic[4 * i + 1] = ((c shr 8) and 255) / 255f; pic[4 * i + 2] = (c and 255) / 255f }
         writeF32(File(enc, "lat.f32"), pic)
         File(enc, "info.txt").writeText("$S $S\n")
-        run(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
+        decodeRun(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
             mapOf("TUNEFILE" to File(home, "taee_f2.tune").absolutePath))
         val e = readF32(File(enc, "gpu_rgb.f32"))   // (2h, 2w, 32)
         if (e.size != 4 * h * w * 32) error("画像エンコーダーの出力サイズが不正です (${e.size} / ${4 * h * w * 32})")
@@ -470,7 +475,7 @@ object GpuEngine {
         val dec = File(work, "dec").apply { mkdirs() }
         writeF32(File(dec, "lat.f32"), l2)
         File(dec, "info.txt").writeText("${2 * hp} ${2 * wp}\n")
-        run(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
+        decodeRun(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
             mapOf("TUNEFILE" to File(home, "tae_w21.tune").absolutePath))
         val rgb = readF32(File(dec, "gpu_rgb.f32"))
         if (rgb.size != width * height * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${width * height * 3})")
@@ -559,7 +564,7 @@ object GpuEngine {
                 pic[4 * i] = ((c shr 16) and 255) / 255f; pic[4 * i + 1] = ((c shr 8) and 255) / 255f; pic[4 * i + 2] = (c and 255) / 255f }
             writeF32(File(enc, "lat.f32"), pic)
             File(enc, "info.txt").writeText("$height $width\n")
-            run(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
+            decodeRun(ctx, listOf(File(wdir, "taee_f2.gguf").absolutePath, enc.absolutePath),
                 mapOf("TUNEFILE" to File(home, "taee_f2.tune").absolutePath))
             val e = readF32(File(enc, "gpu_rgb.f32"))   // (2h, 2w, 32)
             if (e.size != 4 * Li * 32) error("画像エンコーダーの出力サイズが不正です (${e.size} / ${4 * Li * 32})")
@@ -671,7 +676,7 @@ object GpuEngine {
         val dec = File(work, "dec").apply { mkdirs() }
         if (!File(work, "draw.f32").renameTo(File(dec, "lat.f32"))) error("グラフィックスチップエンジンが画像を出力しませんでした")
         File(dec, "info.txt").writeText("$lh $lw\n")
-        run(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
+        decodeRun(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
             mapOf("TUNEFILE" to File(home, "tae_w21.tune").absolutePath))
         val rgb = readF32(File(dec, "gpu_rgb.f32"))
         if (rgb.size != width * height * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${width * height * 3})")
@@ -758,7 +763,7 @@ object GpuEngine {
         val dec = File(work, "dec").apply { mkdirs() }
         File(work, "draw.f32").renameTo(File(dec, "lat.f32"))   // rows (y, x, 64) are the decoder's input as they are
         File(dec, "info.txt").writeText("$h $w\n")
-        run(ctx, listOf(File(wdir, "tae_qwen.gguf").absolutePath, dec.absolutePath),
+        decodeRun(ctx, listOf(File(wdir, "tae_qwen.gguf").absolutePath, dec.absolutePath),
             mapOf("TUNEFILE" to File(home, "tae_qwen.tune").absolutePath))
         val rgb = readF32(File(dec, "gpu_rgb.f32"))
         if (rgb.size != width * height * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${width * height * 3})")
@@ -820,7 +825,7 @@ object GpuEngine {
         }
         writeF32(File(enc, "lat.f32"), pin)
         File(enc, "info.txt").writeText("$h2 $w2\n")
-        run(ctx, listOf(File(wdir, "wanenc.gguf").absolutePath, enc.absolutePath), mapOf("TUNEFILE" to File(home, "wanenc.tune").absolutePath))
+        decodeRun(ctx, listOf(File(wdir, "wanenc.gguf").absolutePath, enc.absolutePath), mapOf("TUNEFILE" to File(home, "wanenc.tune").absolutePath))
         val mu = readF32(File(enc, "gpu_rgb.f32"))
         if (mu.size != hl * wl * 48) error("開始画像エンコーダーの出力サイズが不正です (${mu.size} / ${hl * wl * 48})")
         // 2. its frame as the model's patches (hp, wp) x [c][dy][dx], rescaled
@@ -874,7 +879,7 @@ object GpuEngine {
                 z[((t * Hp + hp) * Wp + wp) * 192 + ch * 4 + dy * 2 + dx] * WAN_STD[ch] + WAN_MEAN[ch]
         writeF32(File(dec, "lat.f32"), lat)
         File(dec, "info.txt").writeText("$hl $wl $T\n")
-        run(ctx, listOf(File(wdir, "tae_w22.gguf").absolutePath, dec.absolutePath), mapOf("TUNEFILE" to File(home, "tae_w22.tune").absolutePath))
+        decodeRun(ctx, listOf(File(wdir, "tae_w22.gguf").absolutePath, dec.absolutePath), mapOf("TUNEFILE" to File(home, "tae_w22.tune").absolutePath))
         // one frame at a time: the whole 49-frame clip as floats is 347 MB, more than the app's memory allowance
         val NP = W * H
         val out = File(dec, "gpu_rgb.f32")
