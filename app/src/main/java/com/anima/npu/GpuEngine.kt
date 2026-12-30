@@ -133,8 +133,15 @@ object GpuEngine {
         runProgram(ctx, LIB, if (args.size == 2) args + "0" else args, env, line)
 
     /** A decoder/encoder run: same engine choice as drawing, so a Vulkan phone never falls into OpenCL at decode. */
-    private fun decodeRun(ctx: Context, args: List<String>, env: Map<String, String>) =
-        draw(ctx, args + "0", env, emptyMap(), 0, {}) {}
+    private fun decodeRun(ctx: Context, args: List<String>, env: Map<String, String>) {
+        try {
+            draw(ctx, args + "0", env, emptyMap(), 0, {}) {}
+        } catch (e: Exception) {
+            // the Vulkan engine has no decoder wiring yet (code 3): try OpenCL for the decoder only
+            if (engineChoice(ctx) != 2) throw e
+            try { run(ctx, args, env) } catch (e2: Exception) { error("${e.message} / OpenCL: ${e2.message}") }
+        }
+    }
 
     /** Runs [lib] (a program in the app's library folder) once, in the engine's folder. */
     internal fun runProgram(ctx: Context, lib: String, args: List<String>, env: Map<String, String>, line: (String) -> Unit = {}) {

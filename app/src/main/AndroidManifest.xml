@@ -22,6 +22,8 @@
         android:theme="@android:style/Theme.Material.NoActionBar">
         <!-- Qualcomm's neural-unit library is opened from the app's library folder. -->
         <uses-native-library android:name="libcdsprpc.so" android:required="false" />
+        <!-- Mali phones: let the OpenCL engine see the vendor platform (decoder fallback). -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
         <!-- Hands a downloaded app update to Android's installer (AppUpdate). -->
         <provider
             android:name="androidx.core.content.FileProvider"
