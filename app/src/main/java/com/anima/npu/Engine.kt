@@ -44,6 +44,9 @@ object Engine {
     /** width x height -> 4x on the neural unit (XLSR, tiled), or null. */
     external fun upscale(pixels: IntArray, width: Int, height: Int): IntArray?
 
+    /** tae decoder on the processor (tae_cpu.cpp): latent (h x w x 16) -> RGB floats, or null. */
+    external fun taeDecodeCpu(ggufPath: String, lat: FloatArray, h: Int, w: Int): FloatArray?
+
     /** Picture sizes ("WxH") the installed model was built for; call after [init]. */
     external fun sizes(): Array<String>
 
