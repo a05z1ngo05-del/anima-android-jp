@@ -174,6 +174,20 @@ object GpuEngine {
         }
     }
 
+
+    /** tae decode: graphics engine when it can, else the processor (Mali: no Vulkan tae, no OpenCL platform). */
+    private fun decodeTae(ctx: Context, wdir: File, home: File, dec: File, lat: FloatArray, h: Int, w: Int): FloatArray {
+        try {
+            decodeRun(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
+                mapOf("TUNEFILE" to File(home, "tae_w21.tune").absolutePath))
+            return readF32(File(dec, "gpu_rgb.f32"))
+        } catch (e: Exception) {
+            Log.w(TAG, "tae decode on graphics chip failed, using processor: ${e.message}")
+            return Engine.taeDecodeCpu(File(wdir, "tae_w21.gguf").absolutePath, lat, h, w)
+                ?: error("CPUデコーダーが失敗しました: ${e.message}")
+        }
+    }
+
     private fun writeF32(f: File, a: FloatArray) {
         val b = ByteBuffer.allocate(a.size * 4).order(ByteOrder.LITTLE_ENDIAN)
         b.asFloatBuffer().put(a)
@@ -482,9 +496,7 @@ object GpuEngine {
         val dec = File(work, "dec").apply { mkdirs() }
         writeF32(File(dec, "lat.f32"), l2)
         File(dec, "info.txt").writeText("${2 * hp} ${2 * wp}\n")
-        decodeRun(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
-            mapOf("TUNEFILE" to File(home, "tae_w21.tune").absolutePath))
-        val rgb = readF32(File(dec, "gpu_rgb.f32"))
+        val rgb = decodeTae(ctx, wdir, home, dec, l2, 2 * hp, 2 * wp)
         if (rgb.size != width * height * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${width * height * 3})")
         cleanUp(ctx, work)
         fun px(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
@@ -683,9 +695,7 @@ object GpuEngine {
         val dec = File(work, "dec").apply { mkdirs() }
         if (!File(work, "draw.f32").renameTo(File(dec, "lat.f32"))) error("グラフィックスチップエンジンが画像を出力しませんでした")
         File(dec, "info.txt").writeText("$lh $lw\n")
-        decodeRun(ctx, listOf(File(wdir, "tae_w21.gguf").absolutePath, dec.absolutePath),
-            mapOf("TUNEFILE" to File(home, "tae_w21.tune").absolutePath))
-        val rgb = readF32(File(dec, "gpu_rgb.f32"))
+        val rgb = decodeTae(ctx, wdir, home, dec, readF32(File(dec, "lat.f32")), lh, lw)
         if (rgb.size != width * height * 3) error("画像デコーダーの出力サイズが不正です (${rgb.size} / ${width * height * 3})")
         cleanUp(ctx, work)
         fun px(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
