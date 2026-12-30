@@ -54,6 +54,13 @@ object Gallery {
     private val legacy get() = Build.VERSION.SDK_INT < 29
 
     /** A new, empty entry in the phone's picture list, in Pictures/Anima. */
+    /** Debug dump into Pictures/Anima (latent check). */
+    fun saveBytes(ctx: Context, name: String, bytes: ByteArray) {
+        val uri = create(ctx, MediaStore.Downloads.EXTERNAL_CONTENT_URI, name, "application/octet-stream", "file")
+        ctx.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+        if (!legacy) ctx.contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+    }
+
     private fun create(ctx: Context, collection: Uri, name: String, mime: String, what: String): Uri {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
