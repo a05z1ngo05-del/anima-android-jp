@@ -183,7 +183,16 @@ object GpuEngine {
             return readF32(File(dec, "gpu_rgb.f32"))
         } catch (e: Exception) {
             Log.w(TAG, "tae decode on graphics chip failed, using processor: ${e.message}")
-            return Engine.taeDecodeCpu(File(wdir, "tae_w21.gguf").absolutePath, lat, h, w)
+            // the gguf decoder weights are tiled for the graphics engine; the processor decoder
+            // uses the canonical taew2_1 safetensors, fetched once
+            val taeFile = File(home, "taew2_1.safetensors")
+            if (!taeFile.isFile || taeFile.length() < 20000000) {
+                val tmp = File(home, "taew2_1.safetensors.part")
+                java.net.URL("https://raw.githubusercontent.com/madebyollin/taehv/main/safetensors/taew2_1.safetensors")
+                    .openStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                tmp.renameTo(taeFile)
+            }
+            return Engine.taeDecodeCpu(taeFile.absolutePath, lat, h, w)
                 ?: error("CPUデコーダーが失敗しました: ${e.message}")
         }
     }
